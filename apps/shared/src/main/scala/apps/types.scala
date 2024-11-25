@@ -33,8 +33,6 @@ case class Grid(cells: Map[(Int, Int), Int]) // Mapping from (row, col) to dice 
 
 /** A view of the game's state
  * 
- * @param initView
- *   The players choose the rules of the game
  * @param phaseView
  *   A projection of the current phase of the game
  * @param scoresView
