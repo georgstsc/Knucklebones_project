@@ -1,0 +1,138 @@
+package apps
+package knucklebones
+
+import cs214.webapp.* 
+import cs214.webapp.server.{StateMachine}
+import ujson.Value
+
+import scala.annotation.unused
+import scala.util.{Random, Try}
+
+class Logic extends StateMachine[Event, State, View]: 
+
+    override val appInfo: AppInfo = AppInfo(
+        id = "knucklebones",
+        name = "Knucklebones",
+        description = "Test your wits at a game of luck and strategy revoliving around dice."
+        year = 2024
+    )
+
+    override val wire = knucklebones.Wire
+
+    // Initialise the game state
+    override def init(clients: Seq[UserId]): State = State(
+        // Check exaclty 2 players are playing the game
+        if clients.size != 2 then
+            throw new IllegalArgumentException("Knucklebones requires exactly two players to play.")
+    
+        // Randomly select first player (current player of round 0)
+        val shuffledPlayers = Random.shuffle(clients)
+        val player1 = shuffledPlayers.head
+        val player2 = shuffledPlayers.tail.head
+
+        // Initialise game state
+        State(
+            players = Vector(
+                Player(id = player1,  diceSkin = "default", currentDie = Random.between(1,7), nextDie = Random.between(1,7), roundsWon = 0), // Both players begin knowing their next dice to play
+                Player(id = player2,  diceSkin = "default", currentDie = Random.between(1,7), nextDie = Random.between(1,7), roundsWon = 0)  // Both players begin without having won anything
+            ),
+            board = Map (
+                player1 -> Grid(cells = Map.empty),
+                player2 -> Grid(cells = Map.empty)) // Players start with empty boards
+            ),
+            currentPlayer = player1,
+            round = 0,                                // Game starts at round 0
+            maxRound = None,                          // Initially no maxRound (ie freeplay)
+            scores = Map(player1 -> 0, player2 -> 0), // Scores are set to 0 at the start of the game
+            winner = None                             // No winenr at start
+        )
+
+    override def transition(state: State, event: Event) Try[Seq[Action[State]]] = Try:
+        state.phase match {
+            case Phase.SetUp {
+                event match {
+                    // Event where a player selects their dice skin
+                    case Event.SelectSkin(skin) =>
+                        val updatedPlayer = state.players.find(_.id == state.currentPlayer) match {
+                            case Some(player) =>
+                                player.copy(diceSkin = Some(skin)) // Update player's selected skin
+                            case None => player // No change if player is not found
+                        }
+
+                        val updatedPlayer = state.players.map {
+                            case player if player.id == updatedPlayer.id => updatedPlayer
+                            case player => player 
+                        }
+
+                        // Return updated state
+                        Action.UpdateState(state.copy(players = updatedPlayers))
+
+                    // Event where ONLY player 1 selects the number of rounds
+                    case Event.ChooseRounds(rounds) =>
+                        if (state.currentPlayer == state.players.head.id) {
+                            // Validate the chosen number of rounds
+                            val validRound = Set(1, 3, 5)
+                            val updatedMaxRounds = if (validRounds.contains(rounds)) {
+                                Some(rounds) // Set of chosen rounds if valid (1, 3, or 5)
+                            } else {
+                                None // Freeplay if rounds are not valid
+                            }
+
+                            // Update the state with new maxRound value
+                                val updatedState = state.copy(maxRound = updatedMaxRounds)
+                                Action.UpdateState(updatedState)
+                        } else {
+                            // If it's not player 1, no change in the state
+                            Action.UpdateState(state)
+                        }
+                    // Event where ANY player has declared the set up to be over, and the game can start
+                    case Event.Ready => {
+                        // Transition directly to Playing phase
+                        State gameState = State(
+                            players = state.players
+                            board = Map (
+                                player1 -> Grid(cells = Map.empty),
+                                player2 -> Grid(cells = Map.empty) // Players start with empty boards
+                            ),
+                            currentPlayer = state.currentPlayer
+                            round = 0,                                // Game starts at round 0
+                            maxRound = state.maxRound,                          // Initially no maxRound (ie freeplay)
+                            scores = Map(player1 -> 0, player2 -> 0), // Scores are set to 0 at the start of the game
+                            phase = Phase.Playing                             // No winenr at start
+                        )
+
+                        Action.UpdateState(gameState)
+                        }
+                    }
+                }
+            }
+
+                if (state.players.forall(_.hasSelectedSkin) && state.players.exists(_.hasChosenRound)) {
+                    // Transition to Playing phase once setup is complete
+                    Seq(
+                        Action.UpdateState(state.copy(phase = Phase.Playing))
+                    )
+                } else {
+                    // If setup isn't complete, wait in SetUp
+                    Seq.empty
+                }   
+            }
+
+            case Phase.Playing => {
+                
+                }
+            }
+
+            case RoundOver => {
+
+            }
+
+            case GameOver => {
+
+            }
+        }
+      // Generate initial view for UI
+    override def view(state: State): View = Veiw(
+        phaseView  = PhaseView.SetUp,   // Game is in the setup phase
+        scoresView = Map.empty          // No scores to display initially
+    )
