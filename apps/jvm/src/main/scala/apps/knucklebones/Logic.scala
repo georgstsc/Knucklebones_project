@@ -44,7 +44,7 @@ class Logic extends StateMachine[Event, State, View]:
             round = 0,                                // Game starts at round 0
             maxRound = None,                          // Initially no maxRound (ie freeplay)
             scores = Map(player1 -> 0, player2 -> 0), // Scores are set to 0 at the start of the game
-            winner = None                             // No winenr at start
+            phase = phase.SetUp                       // Players begin by deciding on game rules
         )
 
     override def transition(state: State, event: Event) Try[Seq[Action[State]]] = Try:
@@ -105,26 +105,38 @@ class Logic extends StateMachine[Event, State, View]:
                         }
                     }
                 }
-            }
-
-                if (state.players.forall(_.hasSelectedSkin) && state.players.exists(_.hasChosenRound)) {
-                    // Transition to Playing phase once setup is complete
-                    Seq(
-                        Action.UpdateState(state.copy(phase = Phase.Playing))
-                    )
-                } else {
-                    // If setup isn't complete, wait in SetUp
-                    Seq.empty
-                }   
-            }
 
             case Phase.Playing => {
-                
+                event match {
+                    case Event.PlaceDice(row, col) =>
+                        val currentPlayer = state.currentPlayer
+                        val currentBoard = state.board(currentPlayer)
+
+                        // Attempt to add die to the grid
+                        val updatedBoard = currentBoard.addOrReplace(row, col, state.player.find(_.id == currentPlayer).get.currentDie)
+                        
+                        // Check if updated board is full
+                        if (updatedBoard.ifFull) {
+                            // Transition to RoundOver
+                            Action.UpdateState(state.copy(
+                                board = state.board.updated(currentplayer, updatedBoard)
+                                phase Phase.RoundOver
+                            ))
+                        } else {
+                            // Resume game
+                            val nextPlayer = Player.next(state.players, currentPlayer)
+                            Action.UpdateState(state.copy(
+                                currentPlayer = nextPlayer
+                                board = state.board.updated(currentPlayer, updatedBoard)
+                            ))
+                            }
+                    case Event.Reset =>
+                        Action.UpdateState(init(state.players))
                 }
             }
 
             case RoundOver => {
-
+                
             }
 
             case GameOver => {
