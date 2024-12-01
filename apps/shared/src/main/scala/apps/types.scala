@@ -35,6 +35,12 @@ case class Player(
     roundsWon : Int,      // How many rounds has the player
 )
 
+object Player {
+    // Finds other player, usually player who's turn it is next
+    def next(players: Vector[Player], currentPlayer: Player): Player =
+        players.find(_.id != currentPlayer.id).getOrElse(currentPlayer)
+}
+
 /* Mapping from (row, col) to dice values */
 case class Grid(cells: Map[(Int, Int), Int]) {
 
