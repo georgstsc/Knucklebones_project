@@ -20,9 +20,9 @@ class Logic extends StateMachine[Event, State, View]:
     override val wire = knucklebones.Wire
 
     // Initialise the game state
-    override def init(clients: Seq[UserId]): State = State(
+    override def init(clients: Seq[UserId]): State = State
         // Check exaclty 2 players are playing the game
-        if clients.size != 2 then
+        if (clients.size != 2) then
             throw new IllegalArgumentException("Knucklebones requires exactly two players to play.")
     
         // Randomly select first player (current player of round 0)
@@ -38,7 +38,7 @@ class Logic extends StateMachine[Event, State, View]:
             ),
             board = Map (
                 player1 -> Grid(cells = Map.empty),
-                player2 -> Grid(cells = Map.empty)) // Players start with empty boards
+                player2 -> Grid(cells = Map.empty) // Players start with empty boards
             ),
             currentPlayer = player1,
             round = 0,                                // Game starts at round 0
@@ -47,9 +47,9 @@ class Logic extends StateMachine[Event, State, View]:
             phase = phase.SetUp                       // Players begin by deciding on game rules
         )
 
-    override def transition(state: State, event: Event) Try[Seq[Action[State]]] = Try:
+    override def transition(state: State, event: Event): Try[Seq[Action[State]]] = Try:
         state.phase match {
-            case Phase.SetUp {
+            case Phase.SetUp => {
                 event match {
                     // Event where a player selects their dice skin
                     case Event.SelectSkin(skin) =>
@@ -102,9 +102,10 @@ class Logic extends StateMachine[Event, State, View]:
                         )
 
                         Action.UpdateState(gameState)
-                        }
                     }
+                
                 }
+            }
 
             case Phase.Playing => {
                 event match {
@@ -175,11 +176,42 @@ class Logic extends StateMachine[Event, State, View]:
             case Phase.GameOver => {
                 event match {
                     case Event.Reset => {
-                        Action.UpdateState(init(state.players)) // Resset game with current players
+                        Action.UpdateState(init(state.players)) // Reset game with current players
                     }
                 }
             }
-      // Generate initial view for UI
+        }
+
+
+    override def project(state: GameState)(userId: UserId): View =
+        val State(players, baord, currentPlayer, round, maxRound, scores, phase) = state
+
+        val stateView = {
+            phase match {
+                case Phase.SetUp => {
+                    PhaseView.SetUp
+                }
+
+                case Phase.Playing(currentPlayer) => {
+                    PhaseView.Playing(currentPlayer)
+                }
+
+                case Phase.Round => {
+
+                }
+
+                case Phase.Finished(winner, finalScores) => {
+                    val bestScore = matched.values.map(_.length).max
+                    val bestPlayers = matched.collect {
+                        case (uid, indices) if indices.length == bestScore => uid
+                    }
+                    // Finished phase with winner(s) and final scores
+                    Finished(bestPlayers.headOption, state.scores)
+                }
+            }
+        }
+
+    // Generate initial view for UI
     override def view(state: State): View = Veiw(
         phaseView  = PhaseView.SetUp,   // Game is in the setup phase
         scoresView = Map.empty          // No scores to display initially
