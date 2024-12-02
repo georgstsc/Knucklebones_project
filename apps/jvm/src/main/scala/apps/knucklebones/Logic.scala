@@ -131,15 +131,17 @@ class Logic extends StateMachine[Event, State, View]:
                             ))
                             }
                     case Event.Reset =>
-                        Action.UpdateState(init(state.players))
+                        Action.UpdateState(state.copy(
+                            phase = Phase.GameOver
+                        ))
                 }
             }
 
-            case RoundOver => {
+            case Phase.RoundOver => {
                 
             }
 
-            case GameOver => {
+            case Phase.GameOver => {
 
             }
         }
