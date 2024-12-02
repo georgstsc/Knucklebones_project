@@ -94,11 +94,11 @@ class Logic extends StateMachine[Event, State, View]:
                                 player1 -> Grid(cells = Map.empty),
                                 player2 -> Grid(cells = Map.empty) // Players start with empty boards
                             ),
-                            currentPlayer = state.currentPlayer
-                            round = 0,                                // Game starts at round 0
-                            maxRound = state.maxRound,                          // Initially no maxRound (ie freeplay)
-                            scores = Map(player1 -> 0, player2 -> 0), // Scores are set to 0 at the start of the game
-                            phase = Phase.Playing                             // No winenr at start
+                            currentPlayer = state.currentPlayer                // Current player begins to play
+                            round         = 0,                                 // Game starts at round 0
+                            maxRound      = state.maxRound,                    // Initially no maxRound (ie freeplay)
+                            scores        = Map(player1 -> 0, player2 -> 0),   // Scores are set to 0 at the start of the game
+                            phase         = Phase.Playing                      // Transition to Playing phase
                         )
 
                         Action.UpdateState(gameState)
@@ -159,7 +159,7 @@ class Logic extends StateMachine[Event, State, View]:
                                     scores = resetScores
                                 ))
                         }
-                    case None => 
+                    case None => {
                         // Freeplay mode: reset scores and continue playing
                         val resetScores = state.scores.map { case (player, _) => player -> 0 } 
 
@@ -168,12 +168,17 @@ class Logic extends StateMachine[Event, State, View]:
                             board = staet.board.map { case (p, _) => p -> Grid.empty } // Reset boards
                             scores = resetScores
                         ))
+                    }
                 }
+            }
 
             case Phase.GameOver => {
-
+                event match {
+                    case Event.Reset => {
+                        Action.UpdateState(init(state.players)) // Resset game with current players
+                    }
+                }
             }
-        }
       // Generate initial view for UI
     override def view(state: State): View = Veiw(
         phaseView  = PhaseView.SetUp,   // Game is in the setup phase
