@@ -12,8 +12,8 @@ enum Event:
 enum Phase: 
     case SetUp      // Players are setting up the game (choosing skins, rounds to be played...)
     case Playing(currentPlayer: Player)    // Players are playing the game
-    case RoundOver  // A player has filled their 3x3 frgrid and the roudn is over
-    case GameOver(winner: Player)   // Players have played enough rounds to declare a winner or have chosen to reset the game
+    case RoundOver(winner: Option[UserId], scores: Map[UserId, Int])  // A player has filled their 3x3 frgrid and the roudn is over
+    case GameOver(winner: Player, finalScores: Map[Player, Int])   // Players have played enough rounds to declare a winner or have chosen to reset the game
 
 
 
@@ -96,8 +96,8 @@ object DiceSkins:
     val Default = "default"
     val Wood = "wood"
     val Gold = "gold"
-    val Magic = "magic"
-    val allSkins = Set(Default, Wood, Gold, Magic)
+    val Gem = "gem"
+    val allSkins = Set(Default, Wood, Gold, Gem)
 
 extension (board: Array[Array[Int]])
     def scoreAfterPlacement(row: Int, col: Int, dice: Dice): Int =

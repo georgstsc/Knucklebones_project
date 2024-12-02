@@ -186,6 +186,10 @@ class Logic extends StateMachine[Event, State, View]:
     override def project(state: GameState)(userId: UserId): View =
         val State(players, baord, currentPlayer, round, maxRound, scores, phase) = state
 
+        // Helper to calculate winner for the round
+        val roundWinner: Option[UserId] = calculateRoundWInner(state)
+
+        // Phase-specific logic
         val stateView = {
             phase match {
                 case Phase.SetUp => {
@@ -196,17 +200,13 @@ class Logic extends StateMachine[Event, State, View]:
                     PhaseView.Playing(currentPlayer)
                 }
 
-                case Phase.Round => {
-
+                case Phase.RoundOver(winner, scores) => {
+                    PhaseView.RoundOver(winner, scores)
                 }
 
-                case Phase.Finished(winner, finalScores) => {
-                    val bestScore = matched.values.map(_.length).max
-                    val bestPlayers = matched.collect {
-                        case (uid, indices) if indices.length == bestScore => uid
-                    }
-                    // Finished phase with winner(s) and final scores
-                    Finished(bestPlayers.headOption, state.scores)
+                case Phase.GameOver(winner, finalScores) => {
+                    // GameOver phase with winner(s) and final scores
+                    PhaseView.GameOver(bestPlayers.headOption, state.scores)
                 }
             }
         }
