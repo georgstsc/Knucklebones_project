@@ -116,7 +116,7 @@ class Logic extends StateMachine[Event, State, View]:
                         val updatedBoard = currentBoard.addOrReplace(row, col, state.player.find(_.id == currentPlayer).get.currentDie)
                         
                         // Check if updated board is full
-                        if (updatedBoard.ifFull) {
+                        if (updatedBoard.isFull) {
                             // Transition to RoundOver
                             Action.UpdateState(state.copy(
                                 board = state.board.updated(currentplayer, updatedBoard)
@@ -138,8 +138,37 @@ class Logic extends StateMachine[Event, State, View]:
             }
 
             case Phase.RoundOver => {
-                
-            }
+                state.maxRound match {
+                    case Some(max) if max > 0 =>
+                        val roundsToWin = (max + 1)/2
+
+                        val winningPlayer = state.players.find(player => state.scores(player) >=  roundsToWin)
+
+                        winningPlayer match {
+                            case Some(player) =>
+                                // A player can be decalred the winner, the game is over
+                                Action.UpdateState(state.copy(phase = Phase.GameOver))
+
+                            case None =>
+                                // No winner yet, players play another round and their scores are reset to 0
+                                val resetScores = state.scores.map { case (player, _) => player -> 0 } 
+
+                                Action.UpdateState(state.copy(
+                                    phase = Phase.Playing,
+                                    board = staet.board.map { case (p, _) => p -> Grid.empty } // Reset boards
+                                    scores = resetScores
+                                ))
+                        }
+                    case None => 
+                        // Freeplay mode: reset scores and continue playing
+                        val resetScores = state.scores.map { case (player, _) => player -> 0 } 
+
+                        Action.UpdateState(state.copy(
+                            phase = Phase.Playing,
+                            board = staet.board.map { case (p, _) => p -> Grid.empty } // Reset boards
+                            scores = resetScores
+                        ))
+                }
 
             case Phase.GameOver => {
 
