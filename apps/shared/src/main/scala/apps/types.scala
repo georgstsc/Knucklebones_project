@@ -11,9 +11,9 @@ enum Event:
 
 enum Phase: 
     case SetUp      // Players are setting up the game (choosing skins, rounds to be played...)
-    case Playing    // Players are playing the game
+    case Playing(currentPlayer: Player)    // Players are playing the game
     case RoundOver  // A player has filled their 3x3 frgrid and the roudn is over
-    case GameOver   // Players have played enough rounds to declare a winner or have chosen to reset the game
+    case GameOver(winner: Player)   // Players have played enough rounds to declare a winner or have chosen to reset the game
 
 
 
@@ -62,27 +62,28 @@ case class Grid(cells: Map[(Int, Int), Int]) {
 } 
 
 
-/** A view of the game's state
- * 
- * @param phaseView
- *   A projection of the current phase of the game
- * @param scoresView
- *   The score of each player
- */ 
-case class View(
-    phaseView: PhaseView,
-    scoresView: ScoresView
+case class StateView(
+    phaseView    : PhaseView,                // Current pahse (Playing, SetUp, Finished)
+    currentPlayer: UserId,                   // Current round number
+    board        : Map[UserId, BoardView],   // Current player whose turn it is
+    scores       : Map[UserId, Int],         // Board for each player
+    players      : List[UserId],             // Player scores
+    dice         : DiceView,                 // Current dice and next dice (for current player)
+    maxRounds    : Int                       // Total number of rounds in the game
 )
 
 enum PhaseView:
-  /** The game is being set up */
+  /** The game is being set up, waiting for player to set the rules and ready up*/
   case SetUp
 
   /** The game is ongoing, with the current round and whose turn it is */
   case Playing(currentPlayer: UserId)
 
   /** The game is finished with potential winners */
-  case Finished(winner: Option[UserId], finalScores: Map[UserId, Int])
+  case RoundOver(winner: Option[UserId], scores: Map[UserId, Int])
+
+  /** The entire game has ended */
+  case GameOver(winner: Option[UserId], finalScores: Map[UserId, Int])
 
 
 type Dice      = Int
