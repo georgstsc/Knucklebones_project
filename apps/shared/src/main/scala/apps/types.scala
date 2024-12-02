@@ -1,6 +1,6 @@
 package apps.app199
 
-import cs214.webapp.UserID
+import cs214.webapp.UserId
 
 enum Event:
     case PlaceDice(row: Int, col: Int)  // Place the dice in the specified cell.
@@ -21,7 +21,6 @@ case class State(
     players      : Vector[Player],      // List of players (2-player game)
     board        : Map[Player, Grid],   // Each player's 3x3 grid for dice placement
     currentPlayer: Player,              // Player whose turn it is
-    round        : Int,                 // Current round number (cannot exceed maxRound)
     maxRound     : Option[Int],         // Maximum round ("None" for freeplay)
     scores       : Map[Player, Int],    // Cumulative scores for each player
     phase        : Phase                // Current phase of the game
@@ -76,19 +75,18 @@ case class View(
 )
 
 enum PhaseView:
-    /** The game is being set up */
-    case SetUp
-    
-    /** The game is ongoing */
-    case Playing(round: Int)
+  /** The game is being set up */
+  case SetUp
 
-    /** The game is finished */
-    case Finished
+  /** The game is ongoing, with the current round and whose turn it is */
+  case Playing(currentPlayer: UserId)
+
+  /** The game is finished with potential winners */
+  case Finished(winner: Option[UserId], finalScores: Map[UserId, Int])
 
 
 type Dice      = Int
 type BoardView = Array[Array[Int]]     // Represents a player's 3x3 grid
-//todo check if option is required
 type DiceView  = (Dice, Option[Dice])  // Current dice and next dice
 type ScoreView = Map[UserId, Int]      // Cumulative scores of both players
 
@@ -105,8 +103,8 @@ extension (board: Array[Array[Int]])
         val updatedBoard = board.map(_.clone)
         updatedBoard(row)(col) = dice   
         updatedBoard.flatten
-            groupBy(identity).
-            .map {caseeee (value, gorup) =>
+            groupBy(identity)
+            .map {case (value, gorup) =>
                 if value != 0 then group.length * value else 0
             }
             .sum
