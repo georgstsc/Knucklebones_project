@@ -12,7 +12,7 @@ enum Event:
 enum Phase: 
     case SetUp      // Players are setting up the game (choosing skins, rounds to be played...)
     case Playing(currentPlayer: Player)    // Players are playing the game
-    case RoundOver(winner: Option[UserId], scores: Map[UserId, Int])  // A player has filled their 3x3 frgrid and the roudn is over
+    case RoundOver(winner: Option[Player], scores: Map[Player, Int])  // A player has filled their 3x3 frgrid and the roudn is over
     case GameOver(winner: Player, finalScores: Map[Player, Int])   // Players have played enough rounds to declare a winner or have chosen to reset the game
 
 
@@ -80,7 +80,7 @@ enum PhaseView:
   case Playing(currentPlayer: UserId)
 
   /** The game is finished with potential winners */
-  case RoundOver(winner: Option[UserId], scores: Map[UserId, Int])
+  case RoundOver(winner: Option[Player], scores: Map[Player, Int])
 
   /** The entire game has ended */
   case GameOver(winner: Option[UserId], finalScores: Map[UserId, Int])

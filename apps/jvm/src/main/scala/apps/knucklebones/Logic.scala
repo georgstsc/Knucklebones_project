@@ -8,7 +8,28 @@ import ujson.Value
 import scala.annotation.unused
 import scala.util.{Random, Try}
 
-class Logic extends StateMachine[Event, State, View]: 
+class Logic extends StateMachine[Event, State, View]:
+
+    private def opponent(state: State, player: Player): Player = {
+        state.players.find(_.id != player.id)
+        .getOrElse(throw new NoSuchElementException("Opponent not found"))
+    }
+
+    private def calculateRoundWinner(state: State): Option[Player] = {
+        val scores = state.scores
+        // Find maximum score
+        val maxScore = scores.values.max
+        // Find all players with maximum score
+        val topPlayers = scores.collect {
+            case (player, score) if score == maxScore => player
+        }
+        // Return the winner if exactly one top player, else None (tie)
+        if (topPlayers.size == 1) Some(topPlayers.head) else None
+    }
+
+    def deleteDice(opponent: Player, board: Grid, col: Int, die: Dice): Grid = {
+        //all dice with the same volue as die and on the same col of the opponent should be deleted
+    }
 
     override val appInfo: AppInfo = AppInfo(
         id = "knucklebones",
@@ -53,11 +74,9 @@ class Logic extends StateMachine[Event, State, View]:
                 event match {
                     // Event where a player selects their dice skin
                     case Event.SelectSkin(skin) =>
-                        val updatedPlayer = state.players.find(_.id == state.currentPlayer) match {
-                            case Some(player) =>
-                                player.copy(diceSkin = Some(skin)) // Update player's selected skin
-                            case None => player // No change if player is not found
-                        }
+                        val updatedPlayer = state.players.find(_.id == state.currentPlayer).map {
+                            _.copy(diceSkin = Some(skin))
+                        }.getOrElse(state.players.head) // Fallback to player 1 if not found
 
                         val updatedPlayer = state.players.map {
                             case player if player.id == updatedPlayer.id => updatedPlayer
@@ -79,31 +98,16 @@ class Logic extends StateMachine[Event, State, View]:
                             }
 
                             // Update the state with new maxRound value
-                                val updatedState = state.copy(maxRound = updatedMaxRounds)
-                                Action.UpdateState(updatedState)
+                            val updatedState = state.copy(maxRound = updatedMaxRounds)
+                            Action.UpdateState(updatedState)
                         } else {
                             // If it's not player 1, no change in the state
                             Action.UpdateState(state)
                         }
                     // Event where ANY player has declared the set up to be over, and the game can start
-                    case Event.Ready => {
-                        // Transition directly to Playing phase
-                        State gameState = State(
-                            players = state.players
-                            board = Map (
-                                player1 -> Grid(cells = Map.empty),
-                                player2 -> Grid(cells = Map.empty) // Players start with empty boards
-                            ),
-                            currentPlayer = state.currentPlayer                // Current player begins to play
-                            round         = 0,                                 // Game starts at round 0
-                            maxRound      = state.maxRound,                    // Initially no maxRound (ie freeplay)
-                            scores        = Map(player1 -> 0, player2 -> 0),   // Scores are set to 0 at the start of the game
-                            phase         = Phase.Playing                      // Transition to Playing phase
-                        )
-
+                    val gameState = state.copy(phase = Phase.Playing)
                         Action.UpdateState(gameState)
-                    }
-                
+                    case _ => Action.UpdateState(state) // No change for other events
                 }
             }
 
@@ -115,14 +119,24 @@ class Logic extends StateMachine[Event, State, View]:
 
                         // Attempt to add die to the grid
                         val updatedBoard = currentBoard.addOrReplace(row, col, state.player.find(_.id == currentPlayer).get.currentDie)
+
+                        // Possible delete die off the grid
                         
                         // Check if updated board is full
                         if (updatedBoard.isFull) {
-                            // Transition to RoundOver
-                            Action.UpdateState(state.copy(
-                                board = state.board.updated(currentplayer, updatedBoard)
-                                phase Phase.RoundOver
-                            ))
+                            val roundWinner = calculateRoundWinner(state)
+                            val updatedPlayers = roundWinner match {
+                                case Some(winner) => {
+                                    // If there is a clear winner, that player gets a point
+                                    state.players.map { player =>
+                                        if (player.id == winner.id) player.copy(roundsWon = player.roundsWon + 1)
+                                        else player
+                                    }
+                                }
+                                case None => {
+                                    state.players // In case of a tie, no one gets a point
+                                }
+                            }
                         } else {
                             // Resume game
                             val nextPlayer = Player.next(state.players, currentPlayer)
@@ -130,7 +144,7 @@ class Logic extends StateMachine[Event, State, View]:
                                 currentPlayer = nextPlayer
                                 board = state.board.updated(currentPlayer, updatedBoard)
                             ))
-                            }
+                        }
                     case Event.Reset =>
                         Action.UpdateState(state.copy(
                             phase = Phase.GameOver
@@ -148,7 +162,7 @@ class Logic extends StateMachine[Event, State, View]:
                         winningPlayer match {
                             case Some(player) =>
                                 // A player can be decalred the winner, the game is over
-                                Action.UpdateState(state.copy(phase = Phase.GameOver))
+                                Action.UpdateState(state.copy(phase = Phase.GameOver(winningPlayer, state.scores)))
 
                             case None =>
                                 // No winner yet, players play another round and their scores are reset to 0
@@ -156,7 +170,7 @@ class Logic extends StateMachine[Event, State, View]:
 
                                 Action.UpdateState(state.copy(
                                     phase = Phase.Playing,
-                                    board = staet.board.map { case (p, _) => p -> Grid.empty } // Reset boards
+                                    board = state.board.map { case (p, _) => p -> Grid.empty } // Reset boards
                                     scores = resetScores
                                 ))
                         }
@@ -166,7 +180,7 @@ class Logic extends StateMachine[Event, State, View]:
 
                         Action.UpdateState(state.copy(
                             phase = Phase.Playing,
-                            board = staet.board.map { case (p, _) => p -> Grid.empty } // Reset boards
+                            board = state.board.map { case (p, _) => p -> Grid.empty } // Reset boards
                             scores = resetScores
                         ))
                     }
@@ -182,35 +196,17 @@ class Logic extends StateMachine[Event, State, View]:
             }
         }
 
+    override def project(state: State)(userId: UserId): View = {
+        val roundWinner: Option[UserId] = calculateRoundWinner(state).map(_.id)
 
-    override def project(state: GameState)(userId: UserId): View =
-        val State(players, baord, currentPlayer, round, maxRound, scores, phase) = state
-
-        // Helper to calculate winner for the round
-        val roundWinner: Option[UserId] = calculateRoundWInner(state)
-
-        // Phase-specific logic
-        val stateView = {
-            phase match {
-                case Phase.SetUp => {
-                    PhaseView.SetUp
-                }
-
-                case Phase.Playing(currentPlayer) => {
-                    PhaseView.Playing(currentPlayer)
-                }
-
-                case Phase.RoundOver(winner, scores) => {
-                    PhaseView.RoundOver(winner, scores)
-                }
-
-                case Phase.GameOver(winner, finalScores) => {
-                    // GameOver phase with winner(s) and final scores
-                    PhaseView.GameOver(bestPlayers.headOption, state.scores)
-                }
-            }
+        state.phase match {
+            case Phase.SetUp => PhaseView.SetUp
+            case Phase.Playing(currentPlayer) => PhaseView.Playing(currentPlayer)
+            case Phase.RoundOver(winner, scores) => PhaseView.RoundOver(winner, scores)
+            case Phase.GameOver(winner, finalScores) => PhaseView.GameOver(winner, finalScores)
         }
-
+    }
+   
     // Generate initial view for UI
     override def view(state: State): View = Veiw(
         phaseView  = PhaseView.SetUp,   // Game is in the setup phase

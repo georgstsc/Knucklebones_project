@@ -59,7 +59,7 @@ override object viewFormat extends WireFormat[View]:
             })
         )
 
-    overide def decode (js: Value): Try[View] = Try { 
+    override def decode (js: Value): Try[View] = Try { 
         val obj = json.obj
         val phaseView = obj("phaseView").obj("phase").str match {
             case "SetUp" => PhaseView.SetUp
