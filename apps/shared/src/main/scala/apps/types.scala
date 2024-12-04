@@ -1,5 +1,6 @@
-package apps.app199
+package apps.knucklebones
 
+import cs214.webapp.*
 import cs214.webapp.UserId
 
 enum Event:
@@ -61,8 +62,15 @@ case class Grid(cells: Map[(Int, Int), Int]) {
 
 } 
 
+case class View(
+    phaseView: PhaseView,
+    diceView: DiceView,
+    boardView: BoardView,
+    scoreView: ScoreView
+)
 
-case class StateView(
+
+case class StateView (
     phaseView    : PhaseView,                // Current pahse (Playing, SetUp, Finished)
     currentPlayer: UserId,                   // Current round number
     board        : Map[UserId, BoardView],   // Current player whose turn it is
@@ -104,8 +112,8 @@ extension (board: Array[Array[Int]])
         val updatedBoard = board.map(_.clone)
         updatedBoard(row)(col) = dice   
         updatedBoard.flatten
-            groupBy(identity)
-            .map {case (value, gorup) =>
+            .groupBy(identity)
+            .map {case (value, group) =>
                 if value != 0 then group.length * value else 0
             }
             .sum

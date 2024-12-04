@@ -28,44 +28,53 @@ class Logic extends StateMachine[Event, State, View]:
     }
 
     def deleteDice(opponent: Player, board: Grid, col: Int, die: Dice): Grid = {
-        //all dice with the same volue as die and on the same col of the opponent should be deleted
+        //all dice with the same value as die and on the same col of the opponent should be deleted
+        null
     }
 
     override val appInfo: AppInfo = AppInfo(
         id = "knucklebones",
         name = "Knucklebones",
-        description = "Test your wits at a game of luck and strategy revoliving around dice."
+        description = "Test your wits at a game of luck and strategy revoliving around dice.",
         year = 2024
     )
 
     override val wire = knucklebones.Wire
 
     // Initialise the game state
-    override def init(clients: Seq[UserId]): State = State
+    override def init(clients: Seq[UserId]): State =
         // Check exaclty 2 players are playing the game
         if (clients.size != 2) then
             throw new IllegalArgumentException("Knucklebones requires exactly two players to play.")
     
         // Randomly select first player (current player of round 0)
         val shuffledPlayers = Random.shuffle(clients)
-        val player1 = shuffledPlayers.head
-        val player2 = shuffledPlayers.tail.head
+        val player1 = Player(id = shuffledPlayers.head,
+            diceSkin = "default", 
+            currentDie = Random.between(1,7), 
+            nextDie = Random.between(1,7), // Both players begin knowing their next dice to play
+            roundsWon = 0) 
+
+            
+        val player2 = Player(id = shuffledPlayers.tail.head,  
+            diceSkin = "default", 
+            currentDie = Random.between(1,7), 
+            nextDie = Random.between(1,7), 
+            roundsWon = 0)  // Both players begin without having won anything
 
         // Initialise game state
         State(
             players = Vector(
-                Player(id = player1,  diceSkin = "default", currentDie = Random.between(1,7), nextDie = Random.between(1,7), roundsWon = 0), // Both players begin knowing their next dice to play
-                Player(id = player2,  diceSkin = "default", currentDie = Random.between(1,7), nextDie = Random.between(1,7), roundsWon = 0)  // Both players begin without having won anything
+                
             ),
             board = Map (
                 player1 -> Grid(cells = Map.empty),
                 player2 -> Grid(cells = Map.empty) // Players start with empty boards
             ),
             currentPlayer = player1,
-            round = 0,                                // Game starts at round 0
             maxRound = None,                          // Initially no maxRound (ie freeplay)
             scores = Map(player1 -> 0, player2 -> 0), // Scores are set to 0 at the start of the game
-            phase = phase.SetUp                       // Players begin by deciding on game rules
+            phase = Phase.SetUp                       // Players begin by deciding on game rules
         )
 
     override def transition(state: State, event: Event): Try[Seq[Action[State]]] = Try:
@@ -74,13 +83,19 @@ class Logic extends StateMachine[Event, State, View]:
                 event match {
                     // Event where a player selects their dice skin
                     case Event.SelectSkin(skin) =>
-                        val updatedPlayer = state.players.find(_.id == state.currentPlayer).map {
-                            _.copy(diceSkin = Some(skin))
-                        }.getOrElse(state.players.head) // Fallback to player 1 if not found
-
-                        val updatedPlayer = state.players.map {
-                            case player if player.id == updatedPlayer.id => updatedPlayer
-                            case player => player 
+                        val updatedPlayerOpt = state.players.find(_.id == state.currentPlayer.id).map {
+                            player => player.copy(diceSkin = skin)
+                        }
+f
+                        val updatedPlayers = updatedPlayerOpt match {
+                            case Some(updatedPlayer) =>
+                                state.players.map {
+                                    case player if player.id == updatedPlayer.id => updatedPlayer
+                                    case player => player
+                                }
+                            case None =>
+                                // Handle the case where no matching player is found (optional)
+                                state.players
                         }
 
                         // Return updated state
@@ -208,7 +223,7 @@ class Logic extends StateMachine[Event, State, View]:
     }
    
     // Generate initial view for UI
-    override def view(state: State): View = Veiw(
+    override def view(state: State): View = View(
         phaseView  = PhaseView.SetUp,   // Game is in the setup phase
         scoresView = Map.empty          // No scores to display initially
-    )
+    )   
