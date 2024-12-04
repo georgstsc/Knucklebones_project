@@ -33,32 +33,45 @@ case class Player(
     currentDie: Dice,     // Player's current dice roll (to be played immediately)
     nextDie   : Dice,     // Player's next dice roll (hidden from opponent)
     roundsWon : Int,      // How many rounds has the player
-)
-
-object Player {
-    // Finds other player, usually player who's turn it is next
-    def next(players: Vector[Player], currentPlayer: Player): Player =
-        players.find(_.id != currentPlayer.id).getOrElse(currentPlayer)
+) {
+    // Finds opponent of player
+    def opponent(players: Vector[Player]): Player =
+        players.find(_.id != this.id)
+            .getOrElse(this) // If no opponent is available, return the current player
 }
 
 /* Mapping from (row, col) to dice values */
 case class Grid(cells: Map[(Int, Int), Int]) {
 
+    val WIDTH  = 3; // Width of board (ie maximum col)
+    val HEIGHT = 3; // Height of board (ie maximum row)
+
+    /** Makes sure that dice are not being played out of bounds of the board */
+    private def checkBounds(row: Int, col: Int): Unit = {
+        checkBounds(row, col)
+        if (row < 0 || row >= HEIGHT)
+            throw new IllegalArgumentException(s"Row $row is out of bounds (0 to ${HEIGHT - 1})")
+        if (col < 0 || col >= WIDTH)
+            throw new IllegalArgumentException(s"Column $col is out of bounds (0 to ${WIDTH - 1})")
+    }
+
     /** Adds or replaces a dice value at the specified position. */
-  def addOrReplace(row: Int, col: Int, dice: Int): Grid = {
-    // Update the cell with the new dice value
-    val updatedCells = cells + ((row, col) -> dice)
-    this.copy(cells = updatedCells)
-  }
+    def addOrReplace(row: Int, col: Int, dice: Int): Grid = {
+        checkBounds(row, col)
+        // Update the cell with the new dice value
+        val updatedCells = cells + ((row, col) -> dice)
+        this.copy(cells = updatedCells)
+    }
 
-  /** Removes a dice value at the specified position. */
-  def remove(row: Int, col: Int): Grid = {
-    val updatedCells = cells - ((row, col))
-    this.copy(cells = updatedCells)
-  }
+    /** Removes a dice value at the specified position. */
+    def remove(row: Int, col: Int): Grid = {
+        checkBounds(row, col)
+        val updatedCells = cells - ((row, col))
+        this.copy(cells = updatedCells)
+    }
 
-  /** Checks if the board is full */
-  def isFull: Boolean = cells.size == 9
+    /** Checks if the board is full */
+    def isFull: Boolean = cells.size == 9
 
 } 
 
