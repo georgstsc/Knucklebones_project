@@ -77,35 +77,29 @@ class Logic extends StateMachine[Event, State, View]:
             phase = Phase.SetUp                       // Players begin by deciding on game rules
         )
 
-    override def transition(state: State, event: Event): Try[Seq[Action[State]]] = Try:
+    override def transition(state: State)(userId: UserId, event: Event): Try[Seq[Action[State]]] = Try:
         state.phase match {
             case Phase.SetUp => {
                 event match {
                     // Event where a player selects their dice skin
                     case Event.SelectSkin(skin) =>
-                        val updatedPlayerOpt = state.players.find(_.id == state.currentPlayer.id).map {
-                            player => player.copy(diceSkin = skin)
-                        }
-f
-                        val updatedPlayers = updatedPlayerOpt match {
-                            case Some(updatedPlayer) =>
-                                state.players.map {
-                                    case player if player.id == updatedPlayer.id => updatedPlayer
-                                    case player => player
-                                }
-                            case None =>
-                                // Handle the case where no matching player is found (optional)
-                                state.players
+                        // Update the player's dice skin directly in the players list
+                        val updatedPlayers = state.players.map { player =>
+                            if (player.id == state.currentPlayer.id) {
+                                player.copy(diceSkin = skin)
+                            } else {
+                                player
+                            }
                         }
 
-                        // Return updated state
-                        Action.UpdateState(state.copy(players = updatedPlayers))
+                        // Return the updated state
+                        Seq(Action.Render(state.copy(players = updatedPlayers)))
 
                     // Event where ONLY player 1 selects the number of rounds
                     case Event.ChooseRounds(rounds) =>
-                        if (state.currentPlayer == state.players.head.id) {
+                        if (state.currentPlayer == state.players.head) {
                             // Validate the chosen number of rounds
-                            val validRound = Set(1, 3, 5)
+                            val validRounds = Set(1, 3, 5)
                             val updatedMaxRounds = if (validRounds.contains(rounds)) {
                                 Some(rounds) // Set of chosen rounds if valid (1, 3, or 5)
                             } else {
@@ -114,29 +108,29 @@ f
 
                             // Update the state with new maxRound value
                             val updatedState = state.copy(maxRound = updatedMaxRounds)
-                            Action.UpdateState(updatedState)
+                            Action.Render(updatedState)
                         } else {
                             // If it's not player 1, no change in the state
-                            Action.UpdateState(state)
+                            Action.Render(state)
                         }
                     // Event where ANY player has declared the set up to be over, and the game can start
-                    val gameState = state.copy(phase = Phase.Playing)
-                        Action.UpdateState(gameState)
-                    case _ => Action.UpdateState(state) // No change for other events
+                    val gameState = state.copy(phase = Phase.Playing(state.players.head))
+                        Seq(Action.Render(gameState))
+                    case _ => Seq(Action.Render(state)) // No change for other events
                 }
             }
 
-            case Phase.Playing => {
+            case Phase.Playing(currentPlayer) => {
                 event match {
                     case Event.PlaceDice(row, col) =>
                         val currentPlayer = state.currentPlayer
                         val currentBoard = state.board(currentPlayer)
 
                         // Attempt to add die to the grid
-                        val updatedBoard = currentBoard.addOrReplace(row, col, state.player.find(_.id == currentPlayer).get.currentDie)
+                        val updatedBoard = currentBoard.addOrReplace(row, col, state.players.find(_.id == currentPlayer.id).get.currentDie)
 
                         // Possible delete die off the grid
-                        
+                        val updatedState = state.copy()
                         // Check if updated board is full
                         if (updatedBoard.isFull) {
                             val roundWinner = calculateRoundWinner(state)
@@ -152,22 +146,25 @@ f
                                     state.players // In case of a tie, no one gets a point
                                 }
                             }
+                            // Update the state with the updated players
+                            val updatedState = state.copy(players = updatedPlayers)
+                            Seq(Action.Render(updatedState))
                         } else {
                             // Resume game
                             val nextPlayer = Player.next(state.players, currentPlayer)
-                            Action.UpdateState(state.copy(
-                                currentPlayer = nextPlayer
-                                board = state.board.updated(currentPlayer, updatedBoard)
-                            ))
+                            val updatedState = state.copy(currentPlayer = nextPlayer)
+                            Seq(Action.Render(updatedState))
                         }
                     case Event.Reset =>
-                        Action.UpdateState(state.copy(
-                            phase = Phase.GameOver
-                        ))
+                        Seq(Action.Render(state.copy(
+                            //todo calculate winner
+                            phase = Phase.GameOver(state.scores)
+                        )))
+                    case _ => throw AssertionError("Impossible!")
                 }
             }
 
-            case Phase.RoundOver => {
+            case Phase.RoundOver(scores) => {
                 state.maxRound match {
                     case Some(max) if max > 0 =>
                         val roundsToWin = (max + 1)/2
@@ -176,37 +173,38 @@ f
 
                         winningPlayer match {
                             case Some(player) =>
-                                // A player can be decalred the winner, the game is over
-                                Action.UpdateState(state.copy(phase = Phase.GameOver(winningPlayer, state.scores)))
+                                // A player can be declared the winner, the game is over
+                                Seq(Action.Render(state.copy(phase = Phase.GameOver(state.scores))))
 
                             case None =>
                                 // No winner yet, players play another round and their scores are reset to 0
                                 val resetScores = state.scores.map { case (player, _) => player -> 0 } 
 
-                                Action.UpdateState(state.copy(
-                                    phase = Phase.Playing,
-                                    board = state.board.map { case (p, _) => p -> Grid.empty } // Reset boards
+                                Seq(Action.Render(state.copy(
+                                    phase = Phase.Playing(state.currentPlayer),
+                                    board = state.board.map { case (p, _) => p -> Grid.empty }, // Reset boards
                                     scores = resetScores
-                                ))
+                                )))
                         }
-                    case None => {
+                    case _ => {
                         // Freeplay mode: reset scores and continue playing
                         val resetScores = state.scores.map { case (player, _) => player -> 0 } 
 
-                        Action.UpdateState(state.copy(
-                            phase = Phase.Playing,
-                            board = state.board.map { case (p, _) => p -> Grid.empty } // Reset boards
+                        Seq(Action.Render(state.copy(
+                            phase = Phase.Playing(state.currentPlayer),
+                            board = state.board.map { case (p, _) => p -> Grid.empty }, // Reset boards
                             scores = resetScores
-                        ))
+                        )))
                     }
                 }
             }
 
-            case Phase.GameOver => {
+            case Phase.GameOver(finalScores) => {
                 event match {
                     case Event.Reset => {
-                        Action.UpdateState(init(state.players)) // Reset game with current players
+                        Seq(Action.Render(init(state.players.map(player => player.id)))) // Reset game with current players
                     }
+                    case _ => throw AssertionError("Impossible!")
                 }
             }
         }
@@ -215,15 +213,9 @@ f
         val roundWinner: Option[UserId] = calculateRoundWinner(state).map(_.id)
 
         state.phase match {
-            case Phase.SetUp => PhaseView.SetUp
-            case Phase.Playing(currentPlayer) => PhaseView.Playing(currentPlayer)
-            case Phase.RoundOver(winner, scores) => PhaseView.RoundOver(winner, scores)
-            case Phase.GameOver(winner, finalScores) => PhaseView.GameOver(winner, finalScores)
+            case Phase.SetUp                         => View(PhaseView.SetUp)
+            case Phase.Playing(currentPlayer)        => View(PhaseView.Playing(currentPlayer.id))
+            case Phase.RoundOver(scores)     => View(PhaseView.RoundOver(scores.map {case (player, score) => player.id -> score}))
+            case Phase.GameOver(finalScores) => View(PhaseView.GameOver(finalScores.map {case (player, score) => player.id -> score}))
         }
     }
-   
-    // Generate initial view for UI
-    override def view(state: State): View = View(
-        phaseView  = PhaseView.SetUp,   // Game is in the setup phase
-        scoresView = Map.empty          // No scores to display initially
-    )   

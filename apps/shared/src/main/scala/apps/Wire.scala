@@ -16,8 +16,6 @@ object Wire extends AppWire[Event, View]:
     override object eventFormat extends WireFormat[Event]:
         override def encode(event: Event): Value = 
             event match
-                case Event.PlaceDice => 
-                    Obj("type" -> Str("RollDice"))
                 case Event.PlaceDice(row, col) => 
                     Obj("type" -> Str("PlaceDice"),
                     "row" -> Num(row),
@@ -61,42 +59,27 @@ object Wire extends AppWire[Event, View]:
                 case PhaseView.SetUp =>
                     ujson.Obj("phase" -> ujson.Str("SetUp"))
 
-                case PhaseView.Playing(currentPlayer) =>
+                case PhaseView.Playing(currentPlayerId) =>
                     ujson.Obj(
                         "phase" -> ujson.Str("Playing"),
-                        "currentPlayer" -> ujson.Str(currentPlayer.toString)
+                        "currentPlayerId" -> ujson.Str(currentPlayerId)
                     )
 
-                case PhaseView.RoundOver(winner, scores) =>
+                case PhaseView.RoundOver(scoresWithId) =>
                     ujson.Obj(
                         "phase" -> ujson.Str("RoundOver"),
-                        "winner" -> Str(winner.map(_.id).getOrElse("tie")),
-                        "scores" -> ujson.Obj.from(scores.map {
-                            case (player, score) => player.id -> ujson.Num(score)
+                        "scores" -> ujson.Obj.from(scoresWithId.map {
+                            case (id, score) => id -> ujson.Num(score)
                         })
                     )
 
-                case PhaseView.GameOver(winner, finalScores) =>
+                case PhaseView.GameOver(finalScoresWithId) =>
                     ujson.Obj(
                         "phase" -> ujson.Str("GameOver"),
-                        "winner" -> Str(winner.map(_.toString).getOrElse("tie")),
-                        "finalScores" -> ujson.Obj.from(finalScores.map {
-                            case (userId, score) => userId -> ujson.Num(score)
+                        "finalScores" -> ujson.Obj.from(finalScoresWithId.map {
+                            case (id, score) => id -> ujson.Num(score)
                         })
                     )
-            }),
-            "diceView" -> ujson.Arr(
-                ujson.Num(v.diceView._1), 
-                v.diceView._2.map(ujson.Num(_)).getOrElse(ujson.Null)
-            ),
-            "boardView" -> ujson.Obj.from(v.boardView.asInstanceOf[Map[UserId, BoardView]].map {
-                case (userId, board) =>
-                    userId -> ujson.Arr.from(
-                        board.map(row => ujson.Arr.from(row.map(ujson.Num(_))))
-                    )
-            }),
-            "scoreView" -> ujson.Obj.from(v.scoreView.map {
-                case (userId, score) => userId -> ujson.Num(score)
             })
         )
     }
@@ -109,23 +92,15 @@ object Wire extends AppWire[Event, View]:
             case "Playing" =>
                 PhaseView.Playing((obj("phaseView").obj("currentPlayer").str))
             case "RoundOver" =>
-                val winner = obj("phaseView").obj.get("winner").flatMap {
-                    case ujson.Null => None
-                    case v          => Some(Player((v.str), "", 0, 0, 0))
-                }
                 val scores = obj("phaseView").obj("scores").obj.map {
-                    case (id, score) => Player((id), "", 0, 0, 0) -> score.num.toInt
+                    case (id, score) => id -> score.num.toInt
                 }.toMap
-                PhaseView.RoundOver(winner, scores)
+                PhaseView.RoundOver(scores)
             case "GameOver" =>
-                val winner = obj("phaseView").obj.get("winner").flatMap {
-                    case ujson.Null => None
-                    case v          => Some((v.str))
-                }
                 val finalScores = obj("phaseView").obj("finalScores").obj.map {
                     case (id, score) => id -> score.num.toInt
                 }.toMap
-                PhaseView.GameOver(winner, finalScores)
+                PhaseView.GameOver(finalScores)
         }
 
         val diceView = (
@@ -146,6 +121,6 @@ object Wire extends AppWire[Event, View]:
             case (userId, score) => userId -> score.num.toInt
         }.toMap
 
-        View(phaseView, diceView, boardView, scoreView)
+        View(phaseView)
     }
 }
