@@ -34,7 +34,7 @@ class Logic extends StateMachine[Event, State, View]:
     override val appInfo: AppInfo = AppInfo(
         id = "knucklebones",
         name = "Knucklebones",
-        description = "Test your wits at a game of luck and strategy revoliving around dice."
+        description = "Test your wits at a game of luck and strategy revoliving around dice.",
         year = 2024
     )
 
@@ -141,7 +141,7 @@ class Logic extends StateMachine[Event, State, View]:
                             // Resume game
                             val nextPlayer = Player.next(state.players, currentPlayer)
                             Action.UpdateState(state.copy(
-                                currentPlayer = nextPlayer
+                                currentPlayer = nextPlayer,
                                 board = state.board.updated(currentPlayer, updatedBoard)
                             ))
                         }
@@ -170,7 +170,7 @@ class Logic extends StateMachine[Event, State, View]:
 
                                 Action.UpdateState(state.copy(
                                     phase = Phase.Playing,
-                                    board = state.board.map { case (p, _) => p -> Grid.empty } // Reset boards
+                                    board = state.board.map { case (p, _) => p -> Grid.empty }, // Reset boards
                                     scores = resetScores
                                 ))
                         }
@@ -180,7 +180,7 @@ class Logic extends StateMachine[Event, State, View]:
 
                         Action.UpdateState(state.copy(
                             phase = Phase.Playing,
-                            board = state.board.map { case (p, _) => p -> Grid.empty } // Reset boards
+                            board = state.board.map { case (p, _) => p -> Grid.empty }, // Reset boards
                             scores = resetScores
                         ))
                     }
