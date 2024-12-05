@@ -13,33 +13,48 @@ enum Event:
 enum Phase: 
     case SetUp                                    // Players are setting up the game (choosing skins, rounds to be played...)
     case Playing(currentPlayer: Player)           // Players are playing the game
-    case RoundOver(scores: Map[Player, Int])      // A player has filled their 3x3 frgrid and the roudn is over
-    case GameOver(finalScores: Map[Player, Int])  // Players have played enough rounds to declare a winner or have chosen to reset the game
+    case RoundOver                                // A player has filled their 3x3 grid and the round is over
+    case GameOver                                 // Players have played enough rounds to declare a winner or have chosen to reset the game
 
 
 
 case class State(
-    players      : Vector[Player],      // List of players (2-player game)
-    board        : Map[Player, Grid],   // Each player's 3x3 grid for dice placement
-    currentPlayer: Player,              // Player whose turn it is
+    players      : List[Player],      // List of players (2-player game)
+    currentPlayer: UserId ,              // Player whose turn it is
     maxRound     : Option[Int],         // Maximum round ("None" for freeplay)
-    scores       : Map[Player, Int],    // Cumulative scores for each player
     phase        : Phase                // Current phase of the game
 )   
 
 case class Player(
     id        : UserId,   // Unique player id (Player 1 or Player 2)
     diceSkin  : String,   // Chosen dice skin number
-    currentDie: Dice,     // Player's current dice roll (to be played immediately)
-    nextDie   : Dice,     // Player's next dice roll (hidden from opponent)
-    roundsWon : Int,      // How many rounds has the player
+    board     : Grid, 
+    dice      : (Dice,Dice),    // Player's current dice roll (to be played immediately, visible) and the next one (invisible)
+    roundsWon : Int      // How many rounds has the player
 )
 
 object Player {
     // Finds other player, usually player who's turn it is next
     def next(players: Vector[Player], currentPlayer: Player): Player =
         players.find(_.id != currentPlayer.id).getOrElse(currentPlayer)
+
+    def score (currentPlayer: Player) : Int = 
+        val toSee = currentPlayer.board.cells.groupBy{case((row, col), value) => col}
+        val colAllValues = toSee.map { (col, sameCol) => (col, sameCol.values.toList)}
+        val colNumbValue = colAllValues.map((col,allVal) => (col, allVal.groupBy(identity)))
+        val colVal = colNumbValue.map((col,mapByValueGroupedDice) => (col, mapByValueGroupedDice.map(
+            (value, listOfOccurences) => Math.pow(value, listOfOccurences.length).toInt
+        ))).map((col, vals) => vals.sum).sum
+        colVal
+  
 }
+
+/*
+Grid Map build as follows : 
+    (0,0) (0,1) (0,2)
+    (1,0) (1,1) (1,2)
+    (2,0) (2,1) (2,2)
+ */
 
 /* Mapping from (row, col) to dice values -> grid with origin  */
 case class Grid(cells: Map[(Int, Int), Int]) {

@@ -7,7 +7,7 @@ import ujson.Value
 
 import scala.annotation.unused
 import scala.util.{Random, Try}
-
+/*
 class Logic extends StateMachine[Event, State, View]:
 
     private def opponent(state: State, player: Player): Player = {
@@ -219,3 +219,4 @@ class Logic extends StateMachine[Event, State, View]:
             case Phase.GameOver(finalScores) => View(PhaseView.GameOver(finalScores.map {case (player, score) => player.id -> score}))
         }
     }
+*/
