@@ -20,7 +20,6 @@ enum Phase:
 
 case class State(
     players      : Vector[Player],      // List of players (2-player game)
-    board        : Map[Player, Grid],   // Each player's 3x3 grid for dice placement
     currentPlayer: Player,              // Player whose turn it is
     maxRound     : Option[Int],         // Maximum round ("None" for freeplay)
     scores       : Map[Player, Int],    // Cumulative scores for each player
@@ -30,6 +29,7 @@ case class State(
 case class Player(
     id        : UserId,   // Unique player id (Player 1 or Player 2)
     diceSkin  : String,   // Chosen dice skin number
+    board     : Grid,     // Player's board on which they play their dice
     currentDie: Dice,     // Player's current dice roll (to be played immediately)
     nextDie   : Dice,     // Player's next dice roll (hidden from opponent)
     roundsWon : Int,      // How many rounds has the player
@@ -43,8 +43,8 @@ case class Player(
 /* Mapping from (row, col) to dice values */
 case class Grid(cells: Map[(Int, Int), Int]) {
 
-    val WIDTH  = 3; // Width of board (ie maximum col)
-    val HEIGHT = 3; // Height of board (ie maximum row)
+    val WIDTH  = 2; // Width of board (ie maximum col)
+    val HEIGHT = 2; // Height of board (ie maximum row)
 
     /** Makes sure that dice are not being played out of bounds of the board */
     private def checkBounds(row: Int, col: Int): Unit = {
@@ -68,6 +68,11 @@ case class Grid(cells: Map[(Int, Int), Int]) {
         checkBounds(row, col)
         val updatedCells = cells - ((row, col))
         this.copy(cells = updatedCells)
+    }
+
+    /** Finds the value of a die in a given position */
+    def getValue(row: Int, col: Int): Option[Int] = {
+        cells.get(row, col)
     }
 
     /** Checks if the board is full */
