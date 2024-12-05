@@ -41,7 +41,7 @@ object Player {
         players.find(_.id != currentPlayer.id).getOrElse(currentPlayer)
 }
 
-/* Mapping from (row, col) to dice values */
+/* Mapping from (row, col) to dice values -> grid with origin  */
 case class Grid(cells: Map[(Int, Int), Int]) {
 
     /** Adds or replaces a dice value at the specified position. */
