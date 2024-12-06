@@ -5,13 +5,15 @@ import cs214.webapp.*
 import cs214.webapp.DecodingException
 import cs214.webapp.UserId
 
+import ujson.*
+import ujson.Value
+
 import scala.util.{Failure, Success, Try}
 
 object Wire extends AppWire[Event, View]:
     import Event.*
     import View.*
     import ujson.*
-
 
     override object eventFormat extends WireFormat[Event]:
         override def encode(event: Event): Value = 
@@ -59,26 +61,19 @@ object Wire extends AppWire[Event, View]:
                 case PhaseView.SetUp =>
                     ujson.Obj("phase" -> ujson.Str("SetUp"))
 
-                case PhaseView.Playing(currentPlayerId) =>
+                case PhaseView.Playing =>
                     ujson.Obj(
-                        "phase" -> ujson.Str("Playing"),
-                        "currentPlayerId" -> ujson.Str(currentPlayerId)
+                        "phase" -> ujson.Str("Playing")
                     )
 
-                case PhaseView.RoundOver(scoresWithId) =>
+                case PhaseView.RoundOver =>
                     ujson.Obj(
-                        "phase" -> ujson.Str("RoundOver"),
-                        "scores" -> ujson.Obj.from(scoresWithId.map {
-                            case (id, score) => id -> ujson.Num(score)
-                        })
+                        "phase" -> ujson.Str("RoundOver")
                     )
 
-                case PhaseView.GameOver(finalScoresWithId) =>
+                case PhaseView.GameOver =>
                     ujson.Obj(
-                        "phase" -> ujson.Str("GameOver"),
-                        "finalScores" -> ujson.Obj.from(finalScoresWithId.map {
-                            case (id, score) => id -> ujson.Num(score)
-                        })
+                        "phase" -> ujson.Str("GameOver")
                     )
             })
         )
@@ -89,18 +84,9 @@ object Wire extends AppWire[Event, View]:
 
         val phaseView = obj("phaseView").obj("phase").str match {
             case "SetUp" => PhaseView.SetUp
-            case "Playing" =>
-                PhaseView.Playing((obj("phaseView").obj("currentPlayer").str))
-            case "RoundOver" =>
-                val scores = obj("phaseView").obj("scores").obj.map {
-                    case (id, score) => id -> score.num.toInt
-                }.toMap
-                PhaseView.RoundOver(scores)
-            case "GameOver" =>
-                val finalScores = obj("phaseView").obj("finalScores").obj.map {
-                    case (id, score) => id -> score.num.toInt
-                }.toMap
-                PhaseView.GameOver(finalScores)
+            case "Playing" => PhaseView.Playing
+            case "RoundOver" => PhaseView.RoundOver
+            case "GameOver" => PhaseView.GameOver
         }
 
         val diceView = (

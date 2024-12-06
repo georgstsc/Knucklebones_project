@@ -1,5 +1,5 @@
-package apps.app199
-package apps.knucklebones
+package apps
+package knucklebones
 
 import cs214.webapp.*
 import cs214.webapp.UserId

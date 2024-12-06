@@ -1,5 +1,5 @@
-package apps.app199
-package apps.knucklebones
+package apps
+package knucklebones
 
 import cs214.webapp.* 
 import cs214.webapp.server.{StateMachine}
@@ -9,6 +9,7 @@ import scala.annotation.unused
 import scala.util.{Random, Try}
 
 class Logic extends StateMachine[Event, State, View]:
+    override def wire: AppWire[Event, View] = Wire
 
     /** Finds possible winner based on a given score system */
     private def calculateWinner(players: List[Player])(s: Player => Int): Option[Player] = {
@@ -58,7 +59,7 @@ class Logic extends StateMachine[Event, State, View]:
     )
 
     // Great question for tommorow because i have no clue what's going on here
-    override val wire = knucklebones.Wire
+    // override val wire = Wire
 
     // Initialise the game state
     override def init(clients: Seq[UserId]): State =
@@ -140,10 +141,10 @@ class Logic extends StateMachine[Event, State, View]:
                         // Attempt to add die to the grid
                         val updatedBoard = currentBoard.addDie(col, currentDie)
                         // Remove placed die from player's hand and add new one
-                        val currentPlayer = currentPlayer.copy(
+                        val newcurrentPlayer = currentPlayer.copy(
                             dice = (
                                 currentPlayer.dice._2,
-                                Random.Int(1,7)
+                                1 + Random.nextInt(6)  
                             )
                         )
 
@@ -191,7 +192,7 @@ class Logic extends StateMachine[Event, State, View]:
                         val gameOverPlayers = calculateGameWinner(state.players)
 
                         Seq(Action.Render(state.copy(
-                            players = gameOverPlayers,
+                            players = gameOverPlayers.toList,
                             phase = Phase.GameOver
                         )))
                     case _ => throw AssertionError("Impossible!")
