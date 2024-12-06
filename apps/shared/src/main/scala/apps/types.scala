@@ -64,6 +64,7 @@ Grid Map build as follows :
  */
 
 /* Mapping from (row, col) to dice values -> grid with origin  */
+/* Mapping from (row, col) to dice values -> grid with origin  */
 case class Grid(cells: Map[(Int, Int), Int]) {
 
     val WIDTH  = 3  // Width of the board (max columns)
