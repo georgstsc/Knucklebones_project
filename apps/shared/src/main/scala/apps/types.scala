@@ -6,24 +6,24 @@ import cs214.webapp.UserId
 import scala.util.Random
 
 enum Event:
-    case PlaceDice(row: Int, col: Int)  // Place the dice in the specified cell.
-    case SelectSkin(skin: String)       // Player selects their dice skin.
-    case ChooseRounds(rounds: Int)      // Player selects the number of rounds to be played.
-    case Ready                          // A player indicates readiness.
-    case Reset                          // A player chooses to reset the game.
+    case PlaceDice(row: Int, col: Int)   // Place the dice in the specified cell.
+    case SelectSkin(skin: String)        // Player selects their dice skin.
+    case ChooseRounds(rounds: Int)       // Player selects the number of rounds to be played.
+    case Ready                           // A player indicates readiness.
+    case Reset                           // A player chooses to reset the game.
 
 enum Phase: 
     case SetUp                           // Players are setting up the game (choosing skins, rounds to be played...)
-    case Playing  // Players are playing the game
+    case Playing                         // Players are playing the game
     case RoundOver                       // A player has filled their 3x3 grid and the round is over
     case GameOver                        // Players have played enough rounds to declare a winner or have chosen to reset the game
 
 
 
 case class State(
-    players      : List[Player],   // List of players (2-player game)
-    maxRound     : Option[Int],    // Maximum round ("None" for freeplay)
-    phase        : Phase           // Current phase of the game
+    players      : List[Player],         // List of players (2-player game)
+    maxRound     : Option[Int],          // Maximum round ("None" for freeplay)
+    phase        : Phase                 // Current phase of the game
 )   
 
 case class Player(
