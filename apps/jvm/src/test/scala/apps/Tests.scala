@@ -195,29 +195,6 @@ class TypeTest extends WebappSuite[Event, State, View] :
       }
 
 // PLAYER UNIT-Testing
-/*
-case class Player(
-    id       : UserId,        // Unique player id (Player 1 or Player 2)
-    diceSkin : String,        // Chosen dice skin number
-    board    : Grid,
-    dice     : (Dice,Dice),   // Player's current dice roll (to be played immediately, visible) and the next one (invisible)
-    roundsWon: Int            // How many rounds has the player
-) {
-    /** Finds the score of this player using the dice they have placed on their board */
-    def score : Int = 
-        val toSee = this.board.cells.groupBy{case((row, col), value) => col}
-        val colAllValues = toSee.map { (col, sameCol) => (col, sameCol.values.toList)}
-        val colNumbValue = colAllValues.map((col,allVal) => (col, allVal.groupBy(identity)))
-        val colVal = colNumbValue.map((col,mapByValueGroupedDice) => (col, mapByValueGroupedDice.map(
-            (value, listOfOccurences) => Math.pow(value, listOfOccurences.length).toInt
-        ))).map((col, vals) => vals.sum).sum
-        colVal
-
-    /** Places players next die as their current and rolls a new one for their next */
-    def newDice : (Dice, Dice) =
-        (this.dice._2, Random.between(1, 7))
-}
-*/
   test("Initialization of Player class -> case: roundsWon is negative -> -3 games >> returns an Exception."): 
     intercept[IllegalMoveException] {
         Player("1","wood",gridDefault,(3,3),-3)
@@ -241,32 +218,197 @@ case class Player(
       (2, 2) -> list(8)  // A die with value 4 at (0, 2)
       ))
   
-  test("Testing of score method of Player Class -> list should return 29."): 
+  test("Testing of score method of Player class -> list should return 29."): 
     val list = List(1,5,0,3,2,3,4,6,2)
     val board = boardMaker(list) 
     assertEquals(Player("1","default",board,(3,3),3).score,29)
   
-  test("Testing of score method of Player Class only 1 -> list should return 0."): 
+  test("Testing of score method of Player class only 1 -> list should return 0."): 
     val list = List(1,1,1,1,1,1,1,1,1)
     val board = boardMaker(list) 
     assertEquals(Player("1","default",board,(3,3),3).score,3)
 
-  test("Testing of score method of Player Class -> list should return 75."): 
+  test("Testing of score method of Player class -> list should return 75."): 
     val list = List(1,0,0,2,5,3,4,4,4)
     val board = boardMaker(list) 
     assertEquals(Player("1","default",board,(3,3),3).score,75)
   
-  test("Testing of score method of Player Class -> list should return 61."): 
+  test("Testing of score method of Player class -> list should return 61."): 
     val list = List(4,4,0,1,1,3,5,6,6)
     val board = boardMaker(list) 
     assertEquals(Player("1","default",board,(3,3),3).score,61)
   
-    
-    
-    
+  test("Testing of newDice method of Player class -> should generate a randomn number between 1 and 6."):
+    val newD = playerDefault.newDice._2  
+    assert( newD < 7 && 0 < newD )
+  
+// GRID - UNIT-Testing
+
+  val emptyGrid: Grid = Grid.empty
+
+  test("Grid -> addDie adds a die to an empty column") {
+    val updatedGrid = emptyGrid.addDie(0, 3) // Add die with value 3 to column 0
+    assertEquals(updatedGrid.getValue(0, 0), Some(3))
+  }
+
+  test("Grid -> addDie adds multiple dice to the same column in order") {
+    val grid = emptyGrid.addDie(0, 2).addDie(0, 5)
+    assertEquals(grid.getValue(0, 0), Some(2))
+    assertEquals(grid.getValue(1, 0), Some(5))
+  }
+
+  test("Grid -> addDie throws exception when column is full") {
+    val fullGrid = (0 until 3).foldLeft(emptyGrid)((g, _) => g.addDie(0, 1))
+    intercept[IllegalMoveException] {
+      fullGrid.addDie(0, 2)
+    }
+  }
+
+  test("Grid -> remove removes a die from a specified position") {
+    val grid = emptyGrid.addDie(0, 4).addDie(1, 6).addDie(2,2).addDie(0,3).addDie(1,4)
+    val updatedGrid = grid.remove(0, 0).remove(1,0)
+    assertEquals(updatedGrid.getValue(0, 0), None)
+    assertEquals(updatedGrid.getValue(1, 0), None) // Make sure only specific cell is removed
+    assertEquals(updatedGrid.getValue(1, 1), Some(4))
+  }
+
+  test("Grid -> addDie throws exception when adding to an invalid column (-1)") {
+    intercept[IllegalArgumentException] {
+      emptyGrid.addDie(-1, 3)
+    }
+  }
+
+  test("Grid -> addDie throws exception when adding to an invalid column (3)") {
+    intercept[IllegalArgumentException] {
+      emptyGrid.addDie(3, 3)
+    }
+  }
+
+  // Test: Retrieving dice value
+  test("Grid -> getValue retrieves None for empty position") {
+    assertEquals(emptyGrid.getValue(1, 1), None)
+  }
+
+  test("Grid -> getValue retrieves Some(die) for a non-empty position") {
+    val grid = emptyGrid.addDie(0, 4)
+    assertEquals(grid.getValue(0, 0), Some(4))
+  }
+
+  // Test: Removing from an invalid position
+  test("Grid -> remove throws exception when removing from an invalid position (-1, 0)") {
+    intercept[IllegalArgumentException] {
+      emptyGrid.remove(-1, 0)
+    }
+  }
+
+  test("Grid -> remove throws exception when removing from an invalid position (3, 0)") {
+    intercept[IllegalArgumentException] {
+      emptyGrid.remove(3, 0)
+    }
+  }
+
+  // Test: Board full
+  test("Grid -> isFull returns true for a full board") {
+    val fullGrid = (0 until 3).foldLeft(emptyGrid) { (grid, col) =>
+      (0 until 3).foldLeft(grid) { (g, row) => g.addDie(col, 1) }
+    }
+    assert(fullGrid.isFull)
+  }
+
+  test("Grid -> isFull returns false for a non-full board") {
+    val grid = emptyGrid.addDie(0, 1).addDie(1, 2)
+    assert(!grid.isFull)
+  }
+
+  // Test: Adding dice to multiple columns
+  test("Grid -> addDie adds dice correctly to multiple columns") {
+    val grid = emptyGrid.addDie(0, 1).addDie(1, 2).addDie(2, 3)
+    assertEquals(grid.getValue(0, 0), Some(1))
+    assertEquals(grid.getValue(0, 1), Some(2))
+    assertEquals(grid.getValue(0, 2), Some(3))
+  }
+
+  // Test: Replacing a die in the same cell
+  test("Grid -> addDie replaces a die in the same cell") {
+    val grid = emptyGrid.addDie(0, 1).remove(0, 0).addDie(0, 5)
+    assertEquals(grid.getValue(0, 0), Some(5))
+  }
+
+  // Test: Ensure bounds check throws exceptions correctly
+  test("Grid -> checkBounds throws exception for out-of-bounds rows or columns") {
+    intercept[IllegalArgumentException] {
+      emptyGrid.addDie(-1, 1)
+    }
+    intercept[IllegalArgumentException] {
+      emptyGrid.addDie(0, 3)
+    }
+  }
+  // Helper Methods and Constants
+  val emptyBoard: BoardView = Array.fill(3, 3)(0)
+  val sampleDice: DiceView = (3, Some(5))
+  val defaultScores: Map[UserId, Int] = Map("Player1" -> 10, "Player2" -> 20)
+
+  // Test: PhaseView functionality
+  test("PhaseView enum covers all possible phases") {
+    val phases = Set(PhaseView.SetUp, PhaseView.Playing, PhaseView.RoundOver, PhaseView.GameOver)
+    assertEquals(phases.size, 4)
+  }
+
+  // Test: Creating a StateView object
+  test("StateView -> Correct creation with valid parameters") {
+    val stateView = StateView(
+      phaseView = PhaseView.Playing,
+      currentPlayer = "Player1",
+      board = Map("Player1" -> emptyBoard, "Player2" -> emptyBoard),
+      scores = defaultScores,
+      players = List("Player1", "Player2"),
+      dice = sampleDice,
+      maxRounds = 5
+    )
+    assertEquals(stateView.phaseView, PhaseView.Playing)
+    assertEquals(stateView.currentPlayer, "Player1")
+    assertEquals(stateView.board.size, 2)
+    assertEquals(stateView.scores, defaultScores)
+    assertEquals(stateView.players, List("Player1", "Player2"))
+    assertEquals(stateView.dice, sampleDice)
+    assertEquals(stateView.maxRounds, 5)
+  }
+
+  // Test: Invalid StateView parameters
+  test("StateView -> Throws exception for negative maxRounds") {
+    intercept[IllegalArgumentException] {
+      StateView(
+        phaseView = PhaseView.SetUp,
+        currentPlayer = "Player1",
+        board = Map("Player1" -> emptyBoard, "Player2" -> emptyBoard),
+        scores = defaultScores,
+        players = List("Player1", "Player2"),
+        dice = sampleDice,
+        maxRounds = -1
+      )
+    }
+  }
+
+  // Test: Invalid board with mismatched players
+  test("StateView -> Throws exception for board with missing player keys") {
+    intercept[IllegalArgumentException] {
+      StateView(
+        phaseView = PhaseView.Playing,
+        currentPlayer = "Player1",
+        board = Map("Player1" -> emptyBoard), // Missing Player2
+        scores = defaultScores,
+        players = List("Player1", "Player2"),
+        dice = sampleDice,
+        maxRounds = 5
+      )
+    }
+  }
 
 
 
+
+
+  
 class WireTest extends WebappSuite[Event, State, View] :
   val sm = Logic()
 

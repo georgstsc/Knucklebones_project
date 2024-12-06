@@ -52,8 +52,6 @@ object Player {
     // Finds other player, usually player who's turn it is next
     def next(players: Vector[Player], currentPlayer: Player): Player =
         players.find(_.id != currentPlayer.id).getOrElse(currentPlayer)
-
-  
 }
 
 /*
@@ -73,7 +71,7 @@ case class Grid(cells: Map[(Int, Int), Int]) {
     /** Checks if the row and column are within bounds */
     private def checkBounds(row: Int, col: Int): Unit = {
         if (row < 0 || row >= WIDTH) {
-            throw new IllegalArgumentException(s"Invalid column: $row")
+            throw new IllegalArgumentException(s"Invalid row: $row")
         }
 
         if (col < 0 || col >= WIDTH) {
