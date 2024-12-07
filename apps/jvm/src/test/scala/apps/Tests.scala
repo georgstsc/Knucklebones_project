@@ -4,7 +4,10 @@ package knucklebones
 import apps.knucklebones.*
 import cs214.webapp.*
 import cs214.webapp.Action
+import cs214.webapp.DecodingException
 import cs214.webapp.utils.WebappSuite
+import ujson.Value
+import scala.util.{Failure, Success}
 
 val gridDefault = Grid(Map(
     (0, 0) -> 1, // A die with value 1 at (0, 0)
@@ -268,7 +271,7 @@ class TypeTest extends WebappSuite[Event, State, View] :
     val grid = emptyGrid.addDie(0, 4).addDie(1, 6).addDie(2,2).addDie(0,3).addDie(1,4)
     val updatedGrid = grid.remove(0, 0).remove(1,0)
     assertEquals(updatedGrid.getValue(0, 0), None)
-    assertEquals(updatedGrid.getValue(1, 0), None) // Make sure only specific cell is removed
+    assertEquals(updatedGrid.getValue(1, 0), None)    // Make sure only specific cell is removed
     assertEquals(updatedGrid.getValue(1, 1), Some(4))
   }
 
@@ -404,15 +407,59 @@ class TypeTest extends WebappSuite[Event, State, View] :
     }
   }
 
-
-
-
-
   
 class WireTest extends WebappSuite[Event, State, View] :
-  val sm = Logic()
 
   test("I want to run this test inside WireTest."):
     assertEquals(1,2)
 
+  // Dummy StateMachine for testing (replace with actual implementation if needed)
+  override val sm  = new Logic() 
+
+  test("decode(encode(event)) should be identity for Event") {
+    val events = Seq(
+      Event.PlaceDice(1, 2),
+      Event.SelectSkin("wood"),
+      Event.ChooseRounds(3),
+      Event.Ready,
+      Event.Reset
+    )
+
+    events.foreach { event =>
+      val roundTripEvent = event.testEventWire
+      assertEquals(roundTripEvent, event, s"Failed for event: $event")
+    }
+  }
+
+  test("decode(encode(view)) should be identity for View") {
+    val views = Seq(
+      View(PhaseView.SetUp),
+      View(PhaseView.Playing),
+      View(PhaseView.RoundOver),
+      View(PhaseView.GameOver)
+    )
+
+    views.foreach { view =>
+      val roundTripView = view.testViewWire
+      assertEquals(roundTripView, view, s"Failed for view: $view")
+    }
+  }
+
+  test("Invalid Event decoding should fail") {
+    val invalidJson = ujson.Obj("type" -> ujson.Str("UnknownEvent"))
+    val failure = sm.wire.eventFormat.decode(invalidJson)
+
+    assert(failure.isFailure, "Expected decoding to fail for invalid event")
+    assert(failure.failed.get.isInstanceOf[DecodingException])
+  }
+
+  test("Invalid View decoding should fail") {
+    val invalidJson = ujson.Obj(
+      "phaseView" -> ujson.Obj("phase" -> ujson.Str("InvalidPhase"))
+    )
+    val failure = sm.wire.viewFormat.decode(invalidJson)
+
+    assert(failure.isFailure, "Expected decoding to fail for invalid view")
+    assert(failure.failed.get.isInstanceOf[DecodingException])
+  }
 
