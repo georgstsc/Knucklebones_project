@@ -8,6 +8,7 @@ import cs214.webapp.DecodingException
 import cs214.webapp.utils.WebappSuite
 import ujson.Value
 import scala.util.{Failure, Success}
+import apps.knucklebones.Wire.viewFormat.matchedWire
 
 val gridDefault = Grid(Map(
     (0, 0) -> 1, // A die with value 1 at (0, 0)
@@ -462,4 +463,469 @@ class WireTest extends WebappSuite[Event, State, View] :
     assert(failure.isFailure, "Expected decoding to fail for invalid view")
     assert(failure.failed.get.isInstanceOf[DecodingException])
   }
+
+
+
+class LogicTest extends WebappSuite[Event, State, View] :
+  val sm = Logic()
+  val logic = Logic()
+
+  // cases building
+  val grid1: Grid = Grid(Map( //10
+    (0, 0) -> 1,
+    (0, 1) -> 2,
+    (0, 2) -> 3,
+    (1, 2) -> 4
+  ))
+
+  val grid2: Grid = Grid(Map( //17
+    (0, 2) -> 5,
+    (0, 1) -> 3,
+    (1, 2) -> 6,
+    (2, 2) -> 2,
+    (0, 0) -> 1
+  ))
+
+  val grid3: Grid = Grid(Map( // 16
+    (0, 0) -> 4,
+    (0, 1) -> 1,
+    (0, 2) -> 6,
+    (1, 0) -> 3,
+    (2, 0) -> 2
+  ))
+
+  val grid4:Grid = Grid(Map(  // 19
+    (0, 0) -> 2,
+    (0, 1) -> 6,
+    (0, 2) -> 5,
+    (1, 0) -> 2,
+    (1, 1) -> 4
+  ))
+
+  val grid5: Grid = Grid(Map( // 21
+    (0, 0) -> 6,
+    (0, 1) -> 3,
+    (0, 2) -> 6,
+    (1, 1) -> 2,
+    (2, 1) -> 4
+  ))
+
+  val grid6: Grid = Grid(Map( // 17
+    (0, 0) -> 4,
+    (1, 1) -> 2, 
+    (0, 2) -> 6,
+    (1, 0) -> 3,
+    (2, 0) -> 2
+  ))
+
+  val grid7: Grid = Grid(Map( // 17
+    (0, 0) -> 4,
+    (1, 0) -> 4,
+    (1, 1) -> 2, 
+    (0, 2) -> 6,
+    (2, 0) -> 2
+  ))
+
+
+  val player1 = Player("player1", "default", grid1, (1, 2), roundsWon = 2) // score 10
+  val player2 = Player("player2", "default", grid2, (3, 4), roundsWon = 1) // score 17
+  val player3 = Player("player3", "default", grid3, (5, 6), roundsWon = 1) // score 16
+  val player6 = Player("player4", "default", grid6, (5, 6), roundsWon = 4) // score 17
+  val player7 = Player("player4", "default", grid7, (5, 6), roundsWon = 4) // score 17
+
+
+  // score decision
+  test("calculateRoundWinner: should return the player with the highest score") :
+    val players = List(player1, player2)
+    val winner = logic.calculateRoundWinner(players)
+    assertEquals(winner, Some(player2)) // Player2 has a higher score
+  
+
+  test("calculateRoundWinner: should return None in case of a tie") :
+    val players = List(player2, player6)
+    val winner = logic.calculateRoundWinner(players)
+    assertEquals(winner, None) // Both have the same score
+
+  // rounds won decision
+
+  test("calculateGameWinner: should return the player with the highest roundsWon accounting for the last round - clear margin.") :
+    val players = List(player1, player6)
+    val winner = logic.calculateGameWinner(players)
+    assertEquals(winner, Some(player6)) 
+  
+  test("calculateGameWinner: should return None if the last round has made an equalizer.") :
+    val players = List(player1, player3)
+    val winner = logic.calculateGameWinner(players)
+    assertEquals(winner, None) // Both have the same roundsWon at the end of the round
+  
+  test("calculateGameWinner: should return the player with the highest roundsWon accounting for the last round - out of equalizer."):
+    val players = List(player2, player3)
+    val winner = logic.calculateGameWinner(players)
+    assertEquals(winner, Some(player2)) // Both have the same roundsWon at the end of the round
+    
+// stateWithNewBoards
+  test("stateWithNewBoards: should everything the same, just the players with empty boards."):
+    val players = List(player1, player2)
+    val playersEmptyState = State(
+      List(
+      Player("player1", "default", Grid.empty, (1, 2), roundsWon = 2),
+      Player("player2", "default", Grid.empty, (3, 4), roundsWon = 1)
+      ),
+      Some(3),
+      Phase.Playing
+    )
+    val playersEmptied = logic.stateWithNewBoards(
+      State(players,Some(3),Phase.Playing)
+    )
+    assertEquals(playersEmptyState,playersEmptied)
+
+  
+// deleteDice 
+  test("deleteDice: deletes an opponents dice from his map - only one present."):
+      val playerWithDeletedDice = logic.deleteDice(player1,player1.board,2,4)
+      val boardWithout = player1.board.cells - ((1, 2))
+      assertEquals(Grid(boardWithout), playerWithDeletedDice)
+
+  test("deleteDice: deletes an opponents dice from his map - multiple present."):
+      val playerWithDeletedDice = logic.deleteDice(player7,player7.board,0,4)
+      val boardWithout = player7.board.cells - ((0, 0)) - ((1, 0))
+      assertEquals(Grid(boardWithout), playerWithDeletedDice)
+
+  test("deleteDice: delete an opponents dice from his - none to delete - return an Exception"): 
+    intercept[IllegalMoveException]{
+      logic.deleteDice(player7,player7.board,0,1)
+    } 
+
+// init 
+
+  test("init: intializes the game, should only setUp - without number of games given or skins - returns a success."):
+    val initGame = logic.init(Seq("Cyriac","Leonard"))
+    val playerC  = Player("Cyriac", "default",Grid.empty,(1,1),0)
+    val playerL  = Player("Leonard", "default",Grid.empty,(1,1),0)
+    val finalState = State(
+      List(playerC,playerL), 
+      None, 
+      Phase.SetUp
+    ) 
+    assertEquals(
+      State(initGame.players.sortBy(pl => pl.id.length).map(p=> p.copy(p.id,p.diceSkin,p.board,(1,1),p.roundsWon)),initGame.maxRound,initGame.phase),
+      State(finalState.players.sortBy(pl => pl.id.length),None,Phase.SetUp)
+    )
+
+  test("init: intialization of the game should fail if there are less than 2 players - return an Exception "): 
+    intercept[IllegalArgumentException]{
+      logic.init(Seq("Cyriac"))
+    }
+
+  test("init: intialization of the game should fail if there are more than 2 players - return an Exception "): 
+    intercept[IllegalArgumentException]{
+      logic.init(Seq("Cyriac","Leonard","Georg"))
+    }
+
+  test("init: intialization of the game should fail if there are less than 2 players/None - return an Exception "): 
+    intercept[IllegalArgumentException]{
+      logic.init(Seq())
+    }
+  
+// transition 
+
+  test("Setup Phase - player1 chooses skin wood - returns a success"): 
+    val state = logic.init(Seq("player1","player2"))
+    
+    val result = logic.transition(state)(userId = "player1", Event.SelectSkin("wood"))
+    val verifying = State(
+      state.players,
+      Some(3),
+      Phase.Playing 
+      )
+
+    val eval = 
+      result match
+        case Success(value) => 
+          /*There is only 1 action to take -> to update the skin */
+          val nbrActions =  if value.length == 1 then true else false
+          val actionRenderedCorrectly = 
+            value.head match
+              case Action.Alert(msg) => false
+              case Action.Pause(durationMs) => false
+              case Action.Render(st) => verifying == st
+          nbrActions && actionRenderedCorrectly
+        case Failure(exception) => false
+    assert(eval)
+    
+// check ligne 127 à 129 dans logic.scala something is weird. there is a declaration outside cases. 
+  test("Setup Phase - Choose Rounds 3 -- returns a success") :    
+    val state = logic.init(Seq("player1","player2"))
+    
+    val result = logic.transition(state)(userId = "player1", Event.ChooseRounds(3))
+
+    val verifying = State(
+      state.players,
+      Some(3),
+      Phase.SetUp 
+      )
+
+    val eval = 
+      result match
+        case Failure(exception) => false
+        case Success(value) =>
+          /*Should only be 1 sequence long*/
+          val nbrOfActi = (value.length == 1)
+          val renderingCorrect = 
+            value.head match
+              case Action.Alert(msg) => false 
+              case Action.Pause(durationMs) => false
+              case Action.Render(st) => st == verifying
+          nbrOfActi && renderingCorrect
+    assert(eval)
+
+
+// check  on ne peut pas set Node depuis l'extérieur. Sauf si utilisateur mets un chiffre different de 1,3,5 
+  test("Setup Phase - Choose Rounds 4 - sets the number of games to None - returns a success.") :    
+    val state = logic.init(Seq("player1","player2"))
+    
+    val result = logic.transition(state)(userId = "player1", Event.ChooseRounds(4))
+
+    val verifying = State(
+      state.players,
+      None,
+      Phase.SetUp 
+      )
+
+    val eval = 
+      result match
+        case Failure(exception) => false
+        case Success(value) =>
+          /*Should only be 1 sequence long*/
+          val nbrOfActi = (value.length == 1)
+          val renderingCorrect = 
+            value.head match
+              case Action.Alert(msg) => false 
+              case Action.Pause(durationMs) => false
+              case Action.Render(st) => st == verifying
+          nbrOfActi && renderingCorrect
+    assert(eval)
+
+  test("Setup Phase - Ready - returns a success.") :    
+    val state = logic.init(Seq("player1","player2"))
+    
+    val result = logic.transition(state)(userId = "player1", Event.Ready)
+
+    val verifying = State(
+      state.players,
+      None,
+      Phase.Playing 
+      )
+
+    val eval = 
+      result match
+        case Failure(exception) => false
+        case Success(value) =>
+          /*Should only be 1 sequence long*/
+          val nbrOfActi = (value.length == 1)
+          val renderingCorrect = 
+            value.head match
+              case Action.Alert(msg) => false 
+              case Action.Pause(durationMs) => false
+              case Action.Render(st) => st == verifying
+          nbrOfActi && renderingCorrect
+    assert(eval)
+
+  test("Playing Phase - Place Dice") :
+    val state = logic.init(Seq("player1","player2"))
+    val event = Event.PlaceDice(0, 1) // Player places a dice at row 1, column 1
+    val playingState = State(
+      state.players,
+      Some(3), 
+      Phase.Playing
+    )
+
+    val result = logic.transition(playingState)(userId = "player1", event)
+    result match
+      case Failure(exception) => fail(f"$exception")
+      case Success(value) => 
+        val nbrOfActi = (value.length == 1)
+        val renderingCorrect = 
+          value.head match
+            case Action.Alert(msg) => false 
+            case Action.Pause(durationMs) => false
+            case Action.Render(st) => 
+              val playerThatPlayed = st.players.find(p => p.id == "player1") match
+                case None => fail("Player disappeared")
+                case Some(value) => value
+              assertEquals(playerThatPlayed.board.cells, Grid.empty.cells + ((0,1)->1))
+              assert(playerThatPlayed.dice._2 < 7 && playerThatPlayed.dice._2 > 0 )
+
+  test("Playing Phase - Place Dice and kick some out of the others player.") :
+    val grid8: Grid = Grid(Map( // 17
+      (0, 0) -> 2,
+      (1, 1) -> 2, 
+      (0, 1) -> 6,
+      (1, 0) -> 3,
+    ))    
+    
+    val player8 = Player("player8","default",grid8,(4,1),0)
+    val player7 = Player("player7","default",grid7,(2,1),0)
+    val state = State(List(player8,player7), Some(3), Phase.Playing)
+    val event = Event.PlaceDice(2,0)
+    val result = logic.transition(state)("player8",event)
+    result match
+      case Failure(exception) => fail(f"$exception")
+      case Success(value) => 
+        val nbrOfActi = (value.length == 1)
+        val renderingCorrect = 
+          value.head match
+            case Action.Alert(msg) => false
+            case Action.Pause(durationMs) => false
+            case Action.Render(st) => 
+              val playerThatPlayed = st.players.find(p => p.id == "player8") match
+                case None => fail("Player 8 disappeared")
+                case Some(value) => value
+              assertEquals(playerThatPlayed.board.cells, grid8.cells + ((2,0)->4))
+              val playerThatWaited = st.players.find(p => p.id == "player7") match
+                case None => fail("Player 7 disappeared")
+                case Some(value) => value
+              assertEquals(playerThatWaited.board.cells, grid7.cells - ((0,0)) - ((1,0)))
+          
+  test("Phase Playing: RoundOver."): 
+    val gridFull: Grid = Grid(Map( // 17
+      (0, 0) -> 4,
+      (1, 0) -> 4,
+      (2, 0) -> 4,
+      (0, 1) -> 2, 
+      (1, 1) -> 4,
+      (2, 1) -> 4,
+      (0, 2) -> 6,
+      (1, 2) -> 2
+    ))
+    val player8 = Player("playerfull","default",gridFull,(4,1),0)
+    val player7 = Player("player7","default",Grid.empty,(2,1),0)
+    val state = State(List(player8,player7), Some(3), Phase.Playing)
+    val event = Event.PlaceDice(2,2)
+    val result = logic.transition(state)("playerfull",event)
+    result match
+      case Failure(exception) => fail(f"$exception")
+      case Success(value) => 
+        val nbrOfActi = (value.length == 1)
+        val renderingCorrect = 
+          value.head match
+            case Action.Alert(msg) => false
+            case Action.Pause(durationMs) => false
+            case Action.Render(st) => 
+              assertEquals(st.phase, Phase.Playing)
+              val playerThatPlayed = st.players.find(p => p.id == "playerfull") match
+                case None => fail("Playerfull disappeared")
+                case Some(value) => value
+              assertEquals(playerThatPlayed.roundsWon , 1)
+
+  test("Phase Playing: GameOver.") : 
+    val gridFull: Grid = Grid(Map( // 17
+      (0, 0) -> 4,
+      (1, 0) -> 4,
+      (2, 0) -> 4,
+      (0, 1) -> 2, 
+      (1, 1) -> 4,
+      (2, 1) -> 4,
+      (0, 2) -> 6,
+      (1, 2) -> 2
+    ))
+    val player8 = Player("playerfull","default",gridFull,(4,1),1)
+    val player7 = Player("player7","default",Grid.empty,(2,1),0)
+    val state = State(List(player8,player7), Some(3), Phase.Playing)
+    val event = Event.PlaceDice(2,2)
+    val result = logic.transition(state)("playerfull",event)
+    result match
+      case Failure(exception) => fail(f"$exception")
+      case Success(value) => 
+        val nbrOfActi = (value.length == 1)
+        val renderingCorrect = 
+          value.head match
+            case Action.Alert(msg) => false
+            case Action.Pause(durationMs) => false
+            case Action.Render(st) => 
+              assertEquals(st.phase, Phase.GameOver)
+              
+  test("Phase Playing, Reset"): 
+    val gridFull: Grid = Grid(Map( // 17
+      (0, 0) -> 4,
+      (1, 0) -> 4,
+      (2, 0) -> 4,
+      (0, 1) -> 2, 
+      (1, 1) -> 4,
+      (2, 1) -> 4,
+      (0, 2) -> 6,
+      (1, 2) -> 2
+    ))
+    val player8 = Player("playerfull","default",gridFull,(4,1),1)
+    val player7 = Player("player7","default",Grid.empty,(2,1),0)
+    val state = State(List(player8,player7), Some(3), Phase.Playing)
+    val event = Event.Reset
+    val result = logic.transition(state)("playerfull",event)
+    result match
+      case Failure(exception) => fail(f"$exception")
+      case Success(value) => 
+        val nbrOfActi = (value.length == 1)
+        val renderingCorrect = 
+          value.head match
+            case Action.Alert(msg) => fail("we are in msg")
+            case Action.Pause(durationMs) => fail("we are in durationMs")
+            case Action.Render(st) => 
+              assertEquals(st.phase, Phase.Playing)
+              for player <- st.players do
+                assertEquals(player.board , Grid.empty)
+                assertEquals(player.roundsWon, 0)
+
+  test("Phase GameOver, Event Reset"): 
+    val gridFull: Grid = Grid(Map( // 17
+      (0, 0) -> 4,
+      (1, 0) -> 4,
+      (2, 0) -> 4,
+      (0, 1) -> 2, 
+      (1, 1) -> 4,
+      (2, 1) -> 4,
+      (0, 2) -> 6,
+      (1, 2) -> 2
+    ))
+    val player8 = Player("playerfull","default",gridFull,(4,1),1)
+    val player7 = Player("player7","default",Grid.empty,(2,1),0)
+    val state = State(List(player8,player7), Some(3), Phase.GameOver)
+    val event = Event.Reset
+    val result = logic.transition(state)("playerfull",event)
+    result match
+      case Failure(exception) => fail(f"$exception")
+      case Success(value) => 
+        val nbrOfActi = (value.length == 1)
+        val renderingCorrect = 
+          value.head match
+            case Action.Alert(msg) => fail("we are in msg")
+            case Action.Pause(durationMs) => fail("we are in durationMs")
+            case Action.Render(st) => 
+              assertEquals(st.phase, Phase.Playing)
+              for player <- st.players do
+                assertEquals(player.board , Grid.empty)
+                assertEquals(player.roundsWon, 0)
+
+
+
+
+
+          
+    
+
+
+              
+          
+    
+    
+
+
+
+
+
+          
+
+
+              
+            
+    
 

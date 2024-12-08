@@ -8,11 +8,12 @@ import ujson.Value
 import scala.annotation.unused
 import scala.util.{Random, Try}
 
+
 class Logic extends StateMachine[Event, State, View]:
     override def wire: AppWire[Event, View] = Wire
 
     /** Finds possible winner based on a given score system */
-    private def calculateWinner(players: List[Player])(s: Player => Int): Option[Player] = {
+    def calculateWinner(players: List[Player])(s: Player => Int): Option[Player] = {
         val sortedPlayers = players.sortBy(player => -s(player))
         val p1 = sortedPlayers.head
         val p2 = sortedPlayers.tail.head
@@ -22,17 +23,17 @@ class Logic extends StateMachine[Event, State, View]:
     }
 
     /** Finds the possible winner of the round based on the players and their scores */
-    private def calculateRoundWinner(players: List[Player]): Option[Player] = {
+    def calculateRoundWinner(players: List[Player]): Option[Player] = {
         calculateWinner(players)(_.score)
     }
 
     /** Finds the possible winner of the game based on the players and their roundsWon */
-    private def calculateGameWinner(players: List[Player]): Option[Player] = {
+    def calculateGameWinner(players: List[Player]): Option[Player] = {
         calculateWinner(players)(_.roundsWon)
     }
 
     /** Returns an identical state but the players have empty boards (ie scores = 0) */
-    private def stateWithNewBoards(state: State): State = {
+    def stateWithNewBoards(state: State): State = {
         val playersWithNewBoards = state.players.map { case player => player.copy(board = Grid.empty)}
         state.copy(players = playersWithNewBoards)
     }
