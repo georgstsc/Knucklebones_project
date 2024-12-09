@@ -19,7 +19,7 @@ class Logic extends StateMachine[Event, State, View]:
         val p2 = sortedPlayers.tail.head
 
         // There can only be one winner, otherwise it's a tie
-        if p1.score == p2.score then None else Some(p1)
+        if s(p1) == s(p2) then None else Some(p1)
     }
 
     /** Finds the possible winner of the round based on the players and their scores */
@@ -134,7 +134,7 @@ class Logic extends StateMachine[Event, State, View]:
 
             case Phase.Playing => {
                 event match {
-                    case Event.PlaceDice(row, col) => // Player plays their turn by placing their dice
+                    case Event.PlaceDice(col) => // Player plays their turn by placing their dice
                         val currentPlayer = state.players.head
                         val currentBoard = currentPlayer.board
                         val currentDie = currentPlayer.dice._1
@@ -142,10 +142,10 @@ class Logic extends StateMachine[Event, State, View]:
                         // Attempt to add die to the grid
                         val updatedBoard = currentBoard.addDie(col, currentDie)
                         // Remove placed die from player's hand and add new one
-                        val newcurrentPlayer = currentPlayer.copy(
+                        val newCurrentPlayer = currentPlayer.copy(
                             dice = (
                                 currentPlayer.dice._2,
-                                1 + Random.nextInt(6)  
+                                Random.between(1, 7)  
                             )
                         )
 
@@ -159,7 +159,7 @@ class Logic extends StateMachine[Event, State, View]:
                             )
                         // Update players with new boards
                         val playersWithNewBoards = List(
-                            currentPlayer.copy(board = updatedBoard),   
+                            newCurrentPlayer.copy(board = updatedBoard),   
                             opponent.copy(board = opponentBoard)
                             )
 
@@ -182,11 +182,16 @@ class Logic extends StateMachine[Event, State, View]:
                             * Note: the player that fills their board first and thus causes the round to end 
                             * get's to play first on the next round
                             */
-                            val updatedState = state.copy(players = updatedPlayers)
+                            val updatedState = state.copy(
+                                players = updatedPlayers,
+                                phase = Phase.RoundOver)
                             Seq(Action.Render(updatedState))
                         } else {
                             // If the round isn't over, the game continues
-                            val newOrderedPlayers = List(opponent, currentPlayer) // Switch the order of players
+                            val newOrderedPlayers = List(
+                                playersWithNewBoards.tail.head,
+                                playersWithNewBoards.head
+                                ) // Switch the order of players
                             Seq(Action.Render(state.copy(players = newOrderedPlayers)))
                         }
                     case Event.Reset =>
