@@ -45,7 +45,7 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
           transform: translateX(-50%); /* Centré horizontalement */
           width: 100%;
           height: 100%;
-          z-index: 0; /* Assurez-vous que l'image se trouve derrière tout autre contenu */
+          z-index: 0; 
           object-fit: contain; /* L'image est entièrement visible sans déformation */
         """
         ),
