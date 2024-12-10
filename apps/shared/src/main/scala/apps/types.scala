@@ -1,9 +1,8 @@
 package apps.app199
 
-import cs214.webapp.UserID
+import cs214.webapp.UserId
 
 enum Event:
-    case RollDice                       // Roll a dice for the current player.
     case PlaceDice(row: Int, col: Int)  // Place the dice in the specified cell.
     case SelectSkin(skin: String)       // Player selects their dice skin.
     case ChooseRounds(rounds: Int)      // Player selects the number of rounds to be played.
@@ -40,7 +39,7 @@ case class Grid(cells: Map[(Int, Int), Int]) // Mapping from (row, col) to dice 
  */ 
 case class View(
     phaseView: PhaseView,
-    scoresView: ScoresView
+    scoresView: ScoreView
 )
 
 enum PhaseView:
@@ -48,18 +47,23 @@ enum PhaseView:
     case SetUp
     
     /** The game is ongoing */
-    case Playing(round: Int)
+    case Playing(
+        round: RoundView,           // Current winning rounds scoreboard
+        myBoard: BoardView,         // Current player board 
+        opponentBoard : BoardView,  // Opponent board 
+        myDice: DiceView,           // Current player dice view (dice to place and next one)
+        opponentDice: Dice          // Current opponent dice 
+        )
 
     /** The game is finished */
-    case Finished
-
+    case Finished(round: RoundView) // Final rounds scoreboard
 
 type Dice      = Int
-type BoardView = Array[Array[Int]]     // Represents a player's 3x3 grid
+type BoardView = Array[Array[Int]]     /* Represents a player's 3x3 grid => inner arrays represent each rows */
 //todo check if option is required
 type DiceView  = (Dice, Option[Dice])  // Current dice and next dice
 type ScoreView = Map[UserId, Int]      // Cumulative scores of both players
-
+type RoundView = Map[UserId, Int]      // winning rounds for each players
 
 object DiceSkins:
     val Default = "default"
@@ -73,8 +77,8 @@ extension (board: Array[Array[Int]])
         val updatedBoard = board.map(_.clone)
         updatedBoard(row)(col) = dice   
         updatedBoard.flatten
-            groupBy(identity).
-            .map {caseeee (value, gorup) =>
+            .groupBy(identity)
+            .map {case (value, gorup) =>
                 if value != 0 then group.length * value else 0
             }
             .sum
