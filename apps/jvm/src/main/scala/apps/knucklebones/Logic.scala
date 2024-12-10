@@ -68,66 +68,40 @@ class Logic extends StateMachine[Event, State, View]:
         if (clients.size != 2) then
             throw new IllegalArgumentException("Knucklebones requires exactly two players to play.")
     
+        // Randomly shuffle dice skins to assign to players
+        val skins: Set[String] = Set("Default", "Wood", "Gold", "Gem") 
+        val shuffledSkins: Seq[String] = Random.shuffle(skins.toSeq) 
+
         // Randomly select first player (current player of round 0)
         val shuffledPlayers = Random.shuffle(clients)
         val player1 = Player(
-            id         = shuffledPlayers.head,                         // Player is the frist player 
-            diceSkin   = "default",                                    // By default, players have the "default" skin
-            Grid.empty,                                                // Both players begin with empty boards
-            dice       = (Random.between(1,7), Random.between(1,7)),   // Both players begin knowing their next dice to play
-            roundsWon  = 0                                             // Both players begin having not won anything
+            id        = shuffledPlayers.head,                         // Player is the frist player 
+            diceSkin  = shuffledSkins.head,                           // Player 1 is assigned a random skin
+            board     = Grid.empty,                                   // Both players begin with empty boards
+            dice      = (Random.between(1,7), Random.between(1,7)),   // Both players begin knowing their next dice to play
+            roundsWon = 0                                             // Both players begin having not won anything
             )
         val player2 = player1.copy(
-            id   = shuffledPlayers.tail.head,                   // Player 2 is the second player
-            dice = (Random.between(1,7), Random.between(1,7))   // Roll new dice for player2
+            id       = shuffledPlayers.tail.head,                  // Player 2 is the second player
+            diceSkin = shuffledSkins(1),                           // Player 2 is assigne a random skin different from player 1
+            dice     = (Random.between(1,7), Random.between(1,7))  // Roll new dice for player2
             ) 
 
         // Initialise game state
         State(
-            players = List(player1, player2),
-            maxRound = None,                          // Initially no maxRound (ie freeplay)
-            phase = Phase.SetUp                       // Players begin by deciding on game rules
+            players  = List(player1, player2),
+            maxRound = Some(3),                  // By default, maxRound is set to 3
+            phase    = Phase.SetUp               // Players begin by deciding on game rules
         )
 
     override def transition(state: State)(userId: UserId, event: Event): Try[Seq[Action[State]]] = Try:
         state.phase match {
             case Phase.SetUp => {
                 event match {
-                    // Event where a player selects their dice skin
-                    case Event.SelectSkin(skin) =>
-                        // Update the player's dice skin directly in the players list
-                        val updatedPlayers = state.players.map { player =>
-                            if (player.id == state.players.head.id) {
-                                player.copy(diceSkin = skin)
-                            } else {
-                                player
-                            }
-                        }
-
-                        // Return the updated state
-                        Seq(Action.Render(state.copy(players = updatedPlayers)))
-
-                    // Event where ONLY player 1 selects the number of rounds
-                    case Event.ChooseRounds(rounds) =>
-                        if (state.players.head.id == "player1") {
-                            // Validate the chosen number of rounds
-                            val validRounds = Set(1, 3, 5)
-                            val updatedMaxRounds = if (validRounds.contains(rounds)) {
-                                Some(rounds) // Set of chosen rounds if valid (1, 3, or 5)
-                            } else {
-                                None // Freeplay if rounds are not valid
-                            }
-
-                            // Update the state with new maxRound value
-                            val updatedState = state.copy(maxRound = updatedMaxRounds)
-                            Action.Render(updatedState)
-                        } else {
-                            // If it's not player 1, no change in the state
-                            Action.Render(state)
-                        }
-                    // Event where ANY player has declared the set up to be over, and the game can start
-                    val gameState = state.copy(phase = Phase.Playing)
-                        Seq(Action.Render(gameState))
+                    // If any player is Ready, the game starts
+                    case Event.Ready => {
+                        Seq(Action.Render(state.copy(phase = Phase.Playing)))
+                    }
                     case _ => Seq(Action.Render(state)) // No change for other events
                 }
             }
