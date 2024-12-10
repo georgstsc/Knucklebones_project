@@ -212,10 +212,82 @@ class Logic extends StateMachine[Event, State, View]:
         }
 
     override def project(state: State)(userId: UserId): View = {
-        state.phase match {
-            case Phase.SetUp     => View(PhaseView.SetUp)
-            case Phase.Playing   => View(PhaseView.Playing)
-            case Phase.RoundOver => View(PhaseView.RoundOver)
-            case Phase.GameOver  => View(PhaseView.GameOver)
+    // Match the current phase of the game to determine the appropriate view
+    state.phase match {
+        // During the SetUp phase, the view is simple and contains no additional data
+        case Phase.SetUp => 
+            View(PhaseView.SetUp)
+
+        // During the Playing phase, we need to construct a detailed view for the player
+        case Phase.Playing => {
+            // Ensure exactly two players exist and extract them
+            state.players match {
+                case List(player1, player2) =>
+                    // Determine which player is the current player and who is their opponent
+                    val (player, opponent) = if (player1.id == userId) (player1, player2) 
+                                             else (player2, player1)
+
+                    // Extract relevant data for the view
+                    val playerBoard = player.board               // Current player's board
+                    val opponentBoard = opponent.board           // Opponent's board
+                    val playerDice = player.dice                 // Current player's dice
+                    val opponentDice = opponent.dice._1          // Opponent's next dice roll
+                    val roundScore = Map(                        // Map of rounds won by players
+                        player1.id -> player1.roundsWon, 
+                        player2.id -> player2.roundsWon
+                    )
+
+                    // Return the constructed Playing phase view
+                    View(
+                        PhaseView.Playing(
+                            myBoard       = playerBoard,
+                            opponentBoard = opponentBoard,
+                            myDice        = playerDice,
+                            opponentDice  = opponentDice,
+                            roundScore    = roundScore
+                        )
+                    )
+                case _ =>
+                    // If there are not exactly two players, the game state is invalid
+                    throw new IllegalStateException("Players list must have exactly two players.")
+            }
+        }
+
+        // During the RoundOver phase, we show the scores of both players
+        case Phase.RoundOver => {
+            // Ensure exactly two players exist and extract them
+            state.players match {
+                case List(player1, player2) => 
+                    val scores = Map(                          // Map of current scores
+                        player1.id -> player1.score, 
+                        player2.id -> player2.score
+                    )
+                    
+                    // Return the constructed RoundOver phase view
+                    View(PhaseView.RoundOver(scores = scores))
+                case _ =>
+                    // If there are not exactly two players, the game state is invalid
+                    throw new IllegalStateException("Players list must have exactly two players.")
+            }
+        }
+
+        // During the GameOver phase, we show the final round scores
+        case Phase.GameOver => {
+            // Ensure exactly two players exist and extract them
+            state.players match {
+                case List(player1, player2) => 
+                    val roundScore = Map(                      // Map of rounds won by players
+                        player1.id -> player1.roundsWon, 
+                        player2.id -> player2.roundsWon
+                    )
+                    
+                    // Return the constructed GameOver phase view
+                    View(PhaseView.GameOver(roundScore = roundScore))
+                case _ =>
+                    // If there are not exactly two players, the game state is invalid
+                    throw new IllegalStateException("Players list must have exactly two players.")
+            }
         }
     }
+}
+

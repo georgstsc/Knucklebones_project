@@ -6,7 +6,7 @@ import cs214.webapp.UserId
 import scala.util.Random
 
 enum Event:
-    case PlaceDice(row: Int, col: Int)   // Place the dice in the specified cell.
+    case PlaceDice(col: Int)   // Place the dice in the specified cell.
     case SelectSkin(skin: String)        // Player selects their dice skin.
     case ChooseRounds(rounds: Int)       // Player selects the number of rounds to be played.
     case Ready                           // A player indicates readiness.
@@ -136,19 +136,26 @@ enum PhaseView:
   /** The game is being set up, waiting for player to set the rules and ready up*/
   case SetUp
   /** The game is ongoing, with the current round and whose turn it is */
-  case Playing
+  case Playing(
+        myBoard: BoardView,         // Current player board 
+        opponentBoard : BoardView,  // Opponent board 
+        myDice: DiceView,           // Current player dice view (dice to place and next one)
+        opponentDice: Dice,         // Current opponent dice
+        roundScore : RoundView      // Rounds won by players
+        ) 
 
   /** The game is finished with potential winners */
-  case RoundOver
+    case RoundOver (scores: ScoreView)
 
-  /** The entire game has ended */
-  case GameOver
+    /** The entire game has ended */
+    case GameOver (roundScore: RoundView)
 
 
 type Dice      = Int
-type BoardView = Array[Array[Int]]     // Represents a player's 3x3 grid
-type DiceView  = (Dice, Option[Dice])  // Current dice and next dice
+type BoardView = Grid                  // Represents a player's 3x3 grid
+type DiceView  = (Dice, Dice)  // Current dice and next dice
 type ScoreView = Map[UserId, Int]      // Cumulative scores of both players
+type RoundView = Map[UserId, Int]      // winning rounds for each players
 
 
 object DiceSkins:
@@ -157,14 +164,3 @@ object DiceSkins:
     val Gold = "gold"
     val Gem = "gem"
     val allSkins = Set(Default, Wood, Gold, Gem)
-
-extension (board: Array[Array[Int]])
-    def scoreAfterPlacement(row: Int, col: Int, dice: Dice): Int =
-        val updatedBoard = board.map(_.clone)
-        updatedBoard(row)(col) = dice   
-        updatedBoard.flatten
-            .groupBy(identity)
-            .map {case (value, group) =>
-                if value != 0 then group.length * value else 0
-            }
-            .sum
