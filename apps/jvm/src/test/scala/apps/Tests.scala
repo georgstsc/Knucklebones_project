@@ -32,130 +32,128 @@ class TypeTest extends WebappSuite[Event, State, View] :
 
 // EVENT UNIT-Testing
 // PlaceDice   
-  test("Initialization of Event elements -> case: Event.PlaceDice(row = 2, col = 3) >> returns error: Not inside boundaries."):
-    intercept[IllegalMoveException] {
-      Event.PlaceDice(row = 2, col = 3)               // Needs to throws an IllegalMoveException
+  test("Type: Initialization of Event elements -> case: Event.PlaceDice(row = 2, col = 3) >> returns error: Not inside boundaries."):
+    intercept[IllegalArgumentException] {
+      Event.placeDice(row = 2, col = 3)               // Needs to throws an IllegalMoveException
     }    
 
-  test("Initialization of Event elements -> case: Event.PlaceDice(row = -1, col = 0) >> returns an Exception."):
-    intercept[IllegalMoveException] { 
-      Event.PlaceDice(row = 2, col = 3)               // Needs to throws an IllegalMoveException
+  test("Type: Initialization of Event elements -> case: Event.PlaceDice(row = -1, col = 0) >> returns an Exception."):
+    intercept[IllegalArgumentException] { 
+      Event.placeDice(row = 2, col = 3)               // Needs to throws an IllegalMoveException
     }
   
 
-  test("Initialization of Event elements -> case: Event.PlaceDice(row = 1, col = 1) >> returns a success."):
-    val event = Event.PlaceDice(row = 1, col = 1)
+  test("Type: Initialization of Event elements -> case: Event.PlaceDice(row = 1, col = 1) >> returns a success."):
+    val event = Event.placeDice(row = 1, col = 1)
     event match 
       case Event.PlaceDice(row, col) =>
         assertEquals(row, 1)
         assertEquals(col, 1)
-      case _ => fail("Event did not match PlaceDice(1,1).")
+      case null => fail("Event did not match PlaceDice(1,1).")
     
   
 
-  test("Initialization of Event elements -> case: Event.PlaceDice(row = 0, col = 0) >> returns a success."):
-    val event = Event.PlaceDice(row = 0, col = 0)
+  test("Type: Initialization of Event elements -> case: Event.PlaceDice(row = 0, col = 0) >> returns a success."):
+    val event = Event.placeDice(row = 0, col = 0)
     event match
       case Event.PlaceDice(row, col) =>
           assertEquals(row, 0)
           assertEquals(col, 0)
-      case _ => fail("Event did not match PlaceDice(0,0).")
+      case null => fail("Event did not match PlaceDice(0,0).")
   
 
 // SelectSkin
-  test("Initialization of Event elements -> case: SelectSkin(default) >> returns a success."): 
-    val dice = Event.SelectSkin("default")
+  test("Type: Initialization of Event elements -> case: SelectSkin(default) >> returns a success."): 
+    val dice = Event.selectSkin("default")
       dice match
         case Event.SelectSkin(skin) => assertEquals(skin, "default")
-        case _ => fail("Event did not set up SelectSkin(default).")
+        case null => fail("Event did not set up SelectSkin(default).")
   
-  test("Initialization of Event elements -> case: SelectSkin(wood) >> returns a success."): 
-    val dice = Event.SelectSkin("wood")
+  test("Type: Initialization of Event elements -> case: SelectSkin(wood) >> returns a success."): 
+    val dice = Event.selectSkin("wood")
       dice match
         case Event.SelectSkin(skin) => assertEquals(skin, "wood")
-        case _ => fail("Event did not set up SelectSkin(wood).")
+        case null => fail("Event did not set up SelectSkin(wood).")
   
-  test("Initialization of Event elements -> case: SelectSkin(gold) >> returns a success."): 
-    val dice = Event.SelectSkin("gold")
+  test("Type: Initialization of Event elements -> case: SelectSkin(gold) >> returns a success."): 
+    val dice = Event.selectSkin("gold")
       dice match
         case Event.SelectSkin(skin) => assertEquals(skin, "gold")
-        case _ => fail("Event did not set up SelectSkin(gold).")
+        case null => fail("Event did not set up SelectSkin(gold).")
 
-  test("Initialization of Event elements -> case: SelectSkin(gem) >> returns a success."): 
-    val dice = Event.SelectSkin("gem")
+  test("Type: Initialization of Event elements -> case: SelectSkin(gem) >> returns a success."): 
+    val dice = Event.selectSkin("gem")
       dice match
         case Event.SelectSkin(skin) => assertEquals(skin, "gem")
-        case _ => fail("Event did not set up SelectSkin(gem).")
+        case null => fail("Event did not set up SelectSkin(gem).")
   
-  test("Initialization of Event elements -> case: Event.SelectSkin(silver)  >> returns a succes - dice set to default."):
-    val dice = Event.SelectSkin("silver") 
+  test("Type: Initialization of Event elements -> case: Event.SelectSkin(silver)  >> returns a succes - dice set to default."):
+    val dice = Event.selectSkin("silver") 
       dice match
         case Event.SelectSkin(skin) =>
           assertEquals(skin , "default")
-        case _ => fail("Event did not use default set up SelectSkin(default).")
+        case null => fail("Event did not use default set up SelectSkin(default).")
 
 
-  test("Initialization of Event elements -> case: Event.SelectSkin() - emtpy string >> returns a succes - dice set to default."):
-    val dice = Event.SelectSkin("") 
+  test("Type: Initialization of Event elements -> case: Event.SelectSkin() - emtpy string >> returns a succes - dice set to default."):
+    val dice = Event.selectSkin("") 
       dice match
         case Event.SelectSkin(skin) =>
           assertEquals(skin , "default")
-        case _ => fail("Event did not use default set up SelectSkin(default).")
+        case null => fail("Event did not use default set up SelectSkin(default).")
 
 // ChooseRounds
-  test("Initialization of Event elements -> case: Event.ChooseRounds(3) >> returns a success."):
-    val rounds = Event.ChooseRounds(3)
+  test("Type: Initialization of Event elements -> case: Event.ChooseRounds(3) >> returns a success."):
+    val rounds = Event.chooseRounds(3)
       rounds match
         case Event.ChooseRounds(rounds) => 
           assertEquals(rounds , 3)
-        case _ =>
+        case null => fail("ChooseRounds was not initialized.")
     
-  test("Initialization of Event elements -> case: Event.ChooseRounds(-2) >> returns an Exception."):
-    intercept[IllegalMoveException] { 
-      Event.ChooseRounds(-1)               // Needs to throws an IllegalMoveException
+  test("Type: Initialization of Event elements -> case: Event.ChooseRounds(-2) >> returns an Exception."):
+    intercept[IllegalArgumentException] { 
+      Event.chooseRounds(-1)               // Needs to throws an IllegalMoveException
     }
 
-  test("Initialization of Event elements -> case: Event.ChooseRounds(0) >> returns an Exception."):
-    intercept[IllegalMoveException] { 
-      Event.ChooseRounds(-1)               // Needs to throws an IllegalMoveException
+  test("Type: Initialization of Event elements -> case: Event.ChooseRounds(0) >> returns an Exception."):
+    intercept[IllegalArgumentException] { 
+      Event.chooseRounds(-1)               // Needs to throws an IllegalMoveException
     }
 
 // Ready
-  test("Initialization of Event elements -> case: Event.Ready >> returns a success."):
+  test("Type: Initialization of Event elements -> case: Event.Ready >> returns a success."):
     val ready = Event.Ready
       ready match
         case Event.Ready => assert(true)
         case _ => fail("Player should be ready.")
 
 // Reset    
-  test("Initialization of Event elements -> case: Event.Reset >> returns a success."):
+  test("Type: Initialization of Event elements -> case: Event.Reset >> returns a success."):
     val reset = Event.Reset
       reset match
         case Event.Reset => assert(true)
         case _ => fail("Player should be reset.")
 
 // PHASE UNIT-Testing
-
-
-  test(("Initialization of Phase elements -> case: Phase.SetUp >> returns a success.")): 
+  test(("Type: Initialization of Phase elements -> case: Phase.SetUp >> returns a success.")): 
     val setUp = Phase.SetUp
     setUp match
       case Phase.SetUp => assert(true)
       case _           => fail("Phase should be setUp.")
 
-  test(("Initialization of Phase elements -> case: Phase.Playing >> returns a success.")): 
+  test(("Type: Initialization of Phase elements -> case: Phase.Playing >> returns a success.")): 
     val playing = Phase.Playing
     playing match
       case Phase.Playing => assert(true)
       case _           => fail("Phase should be playing.")
 
-  test(("Initialization of Phase elements -> case: Phase.RoundOver >> returns a success.")): 
+  test(("Type: Initialization of Phase elements -> case: Phase.RoundOver >> returns a success.")): 
     val roundOver = Phase.RoundOver
     roundOver match
       case Phase.RoundOver => assert(true)
       case _           => fail("Phase should be playing.")   
 
-  test(("Initialization of Phase elements -> case: Phase.GameOver >> returns a success.")): 
+  test(("Type: Initialization of Phase elements -> case: Phase.GameOver >> returns a success.")): 
     val gameOver = Phase.GameOver
     gameOver match
       case Phase.GameOver => assert(true)
@@ -163,48 +161,48 @@ class TypeTest extends WebappSuite[Event, State, View] :
 
 
 // STATE UNIT-Testing
-  test("Initialization of State class -> case: Empty List of players >> returns an Exception."):
-    intercept[IllegalMoveException] {
+  test("Type: Initialization of State class -> case: Empty List of players >> returns an Exception."):
+    intercept[IllegalArgumentException] {
       val state = State(List.empty,Some(3),Phase.Playing)
     } 
   
-  test("Initialization of State class -> case: List of 1 player >> returns an Exception."):
+  test("Type: Initialization of State class -> case: List of 1 player >> returns an Exception."):
     val onePlayer : List[Player] = List(Player("1","wood",gridDefault,(2,2),2)) 
-    intercept[IllegalMoveException] {
+    intercept[IllegalArgumentException] {
       val state = State(onePlayer,Some(3),Phase.Playing)
     } 
 
-  test("Initialization of State class -> case: List of 2 players >> returns a successs."):
+  test("Type: Initialization of State class -> case: List of 2 players >> returns a successs."):
     val twoPlayer : List[Player] = List(playerDefault,playerDefault) 
     val state = State(twoPlayer,Some(3),Phase.GameOver)
     state match
       case State(players, maxRound, phase) => assertEquals(players.length, 2)
 
-  test("Initialization of State class -> case: List of 5 players >> returns an Exception."):
+  test("Type: Initialization of State class -> case: List of 5 players >> returns an Exception."):
     val twoPlayer : List[Player] = List(playerDefault,playerDefault) 
     val state = State(twoPlayer,Some(3),Phase.GameOver)
     state match
       case State(players, maxRound, phase) => assertEquals(players.length, 2)
 
-  test("Initialization of State class -> case: List of 2 players but 0 games>> returns an Exception."):
+  test("Type: Initialization of State class -> case: List of 2 players but 0 games>> returns an Exception."):
       val twoPlayer: List[Player] = List(playerDefault, playerDefault)
-      intercept[IllegalMoveException] {
+      intercept[IllegalArgumentException] {
         State(twoPlayer, Some(0), Phase.GameOver)
       }
 
-  test("Initialization of State class -> case: List of 2 players but negative -> -3 games>> returns an Exception."):
+  test("Type: Initialization of State class -> case: List of 2 players but negative -> -3 games>> returns an Exception."):
       val twoPlayer: List[Player] = List(playerDefault, playerDefault)
-      intercept[IllegalMoveException] {
+      intercept[IllegalArgumentException] {
         State(twoPlayer, Some(-3), Phase.GameOver)
       }
 
 // PLAYER UNIT-Testing
-  test("Initialization of Player class -> case: roundsWon is negative -> -3 games >> returns an Exception."): 
-    intercept[IllegalMoveException] {
+  test("Type: Initialization of Player class -> case: roundsWon is negative -> -3 games >> returns an Exception."): 
+    intercept[IllegalArgumentException] {
         Player("1","wood",gridDefault,(3,3),-3)
       }
   
-  test("Initialization of Player class -> case: roundsWon is positive >> returns a success."):
+  test("Type: Initialization of Player class -> case: roundsWon is positive >> returns a success."):
     val player = Player("1","wood",gridDefault,(3,3),3)
     player match
       case Player(id, diceSkin, board, dice, roundsWon) => assert(roundsWon > 0)
@@ -222,27 +220,27 @@ class TypeTest extends WebappSuite[Event, State, View] :
       (2, 2) -> list(8)  // A die with value 4 at (0, 2)
       ))
   
-  test("Testing of score method of Player class -> list should return 29."): 
+  test("Type: Testing of score method of Player class -> list should return 29."): 
     val list = List(1,5,0,3,2,3,4,6,2)
     val board = boardMaker(list) 
     assertEquals(Player("1","default",board,(3,3),3).score,29)
   
-  test("Testing of score method of Player class only 1 -> list should return 0."): 
+  test("Type: Testing of score method of Player class only 1 -> list should return 0."): 
     val list = List(1,1,1,1,1,1,1,1,1)
     val board = boardMaker(list) 
     assertEquals(Player("1","default",board,(3,3),3).score,3)
 
-  test("Testing of score method of Player class -> list should return 75."): 
+  test("Type: Testing of score method of Player class -> list should return 75."): 
     val list = List(1,0,0,2,5,3,4,4,4)
     val board = boardMaker(list) 
     assertEquals(Player("1","default",board,(3,3),3).score,75)
   
-  test("Testing of score method of Player class -> list should return 61."): 
+  test("Type: Testing of score method of Player class -> list should return 61."): 
     val list = List(4,4,0,1,1,3,5,6,6)
     val board = boardMaker(list) 
     assertEquals(Player("1","default",board,(3,3),3).score,61)
   
-  test("Testing of newDice method of Player class -> should generate a randomn number between 1 and 6."):
+  test("Type: Testing of newDice method of Player class -> should generate a randomn number between 1 and 6."):
     val newD = playerDefault.newDice._2  
     assert( newD < 7 && 0 < newD )
   
@@ -250,25 +248,25 @@ class TypeTest extends WebappSuite[Event, State, View] :
 
   val emptyGrid: Grid = Grid.empty
 
-  test("Grid -> addDie adds a die to an empty column") {
+  test("Type: Grid -> addDie adds a die to an empty column") {
     val updatedGrid = emptyGrid.addDie(0, 3) // Add die with value 3 to column 0
     assertEquals(updatedGrid.getValue(0, 0), Some(3))
   }
 
-  test("Grid -> addDie adds multiple dice to the same column in order") {
+  test("Type: Grid -> addDie adds multiple dice to the same column in order") {
     val grid = emptyGrid.addDie(0, 2).addDie(0, 5)
     assertEquals(grid.getValue(0, 0), Some(2))
     assertEquals(grid.getValue(1, 0), Some(5))
   }
 
-  test("Grid -> addDie throws exception when column is full") {
+  test("Type: Grid -> addDie throws exception when column is full") {
     val fullGrid = (0 until 3).foldLeft(emptyGrid)((g, _) => g.addDie(0, 1))
     intercept[IllegalMoveException] {
       fullGrid.addDie(0, 2)
     }
   }
 
-  test("Grid -> remove removes a die from a specified position") {
+  test("Type: Grid -> remove removes a die from a specified position") {
     val grid = emptyGrid.addDie(0, 4).addDie(1, 6).addDie(2,2).addDie(0,3).addDie(1,4)
     val updatedGrid = grid.remove(0, 0).remove(1,0)
     assertEquals(updatedGrid.getValue(0, 0), None)
@@ -276,56 +274,56 @@ class TypeTest extends WebappSuite[Event, State, View] :
     assertEquals(updatedGrid.getValue(1, 1), Some(4))
   }
 
-  test("Grid -> addDie throws exception when adding to an invalid column (-1)") {
+  test("Type: Grid -> addDie throws exception when adding to an invalid column (-1)") {
     intercept[IllegalArgumentException] {
       emptyGrid.addDie(-1, 3)
     }
   }
 
-  test("Grid -> addDie throws exception when adding to an invalid column (3)") {
+  test("Type: Grid -> addDie throws exception when adding to an invalid column (3)") {
     intercept[IllegalArgumentException] {
       emptyGrid.addDie(3, 3)
     }
   }
 
   // Test: Retrieving dice value
-  test("Grid -> getValue retrieves None for empty position") {
+  test("Type: Grid -> getValue retrieves None for empty position") {
     assertEquals(emptyGrid.getValue(1, 1), None)
   }
 
-  test("Grid -> getValue retrieves Some(die) for a non-empty position") {
+  test("Type: Grid -> getValue retrieves Some(die) for a non-empty position") {
     val grid = emptyGrid.addDie(0, 4)
     assertEquals(grid.getValue(0, 0), Some(4))
   }
 
   // Test: Removing from an invalid position
-  test("Grid -> remove throws exception when removing from an invalid position (-1, 0)") {
+  test("Type: Grid -> remove throws exception when removing from an invalid position (-1, 0)") {
     intercept[IllegalArgumentException] {
       emptyGrid.remove(-1, 0)
     }
   }
 
-  test("Grid -> remove throws exception when removing from an invalid position (3, 0)") {
+  test("Type: Grid -> remove throws exception when removing from an invalid position (3, 0)") {
     intercept[IllegalArgumentException] {
       emptyGrid.remove(3, 0)
     }
   }
 
   // Test: Board full
-  test("Grid -> isFull returns true for a full board") {
+  test("Type: Grid -> isFull returns true for a full board") {
     val fullGrid = (0 until 3).foldLeft(emptyGrid) { (grid, col) =>
       (0 until 3).foldLeft(grid) { (g, row) => g.addDie(col, 1) }
     }
     assert(fullGrid.isFull)
   }
 
-  test("Grid -> isFull returns false for a non-full board") {
+  test("Type: Grid -> isFull returns false for a non-full board") {
     val grid = emptyGrid.addDie(0, 1).addDie(1, 2)
     assert(!grid.isFull)
   }
 
   // Test: Adding dice to multiple columns
-  test("Grid -> addDie adds dice correctly to multiple columns") {
+  test("Type: Grid -> addDie adds dice correctly to multiple columns") {
     val grid = emptyGrid.addDie(0, 1).addDie(1, 2).addDie(2, 3)
     assertEquals(grid.getValue(0, 0), Some(1))
     assertEquals(grid.getValue(0, 1), Some(2))
@@ -333,18 +331,15 @@ class TypeTest extends WebappSuite[Event, State, View] :
   }
 
   // Test: Replacing a die in the same cell
-  test("Grid -> addDie replaces a die in the same cell") {
+  test("Type: Grid -> addDie replaces a die in the same cell") {
     val grid = emptyGrid.addDie(0, 1).remove(0, 0).addDie(0, 5)
     assertEquals(grid.getValue(0, 0), Some(5))
   }
 
   // Test: Ensure bounds check throws exceptions correctly
-  test("Grid -> checkBounds throws exception for out-of-bounds rows or columns") {
+  test("Type: Grid -> checkBounds throws exception for out-of-bounds rows or columns") {
     intercept[IllegalArgumentException] {
       emptyGrid.addDie(-1, 1)
-    }
-    intercept[IllegalArgumentException] {
-      emptyGrid.addDie(0, 3)
     }
   }
   // Helper Methods and Constants
@@ -353,13 +348,13 @@ class TypeTest extends WebappSuite[Event, State, View] :
   val defaultScores: Map[UserId, Int] = Map("Player1" -> 10, "Player2" -> 20)
 
   // Test: PhaseView functionality
-  test("PhaseView enum covers all possible phases") {
+  test("Type: PhaseView enum covers all possible phases") {
     val phases = Set(PhaseView.SetUp, PhaseView.Playing, PhaseView.RoundOver, PhaseView.GameOver)
     assertEquals(phases.size, 4)
   }
 
   // Test: Creating a StateView object
-  test("StateView -> Correct creation with valid parameters") {
+  test("Type: StateView -> Correct creation with valid parameters") {
     val stateView = StateView(
       phaseView = PhaseView.Playing,
       currentPlayer = "Player1",
@@ -379,7 +374,7 @@ class TypeTest extends WebappSuite[Event, State, View] :
   }
 
   // Test: Invalid StateView parameters
-  test("StateView -> Throws exception for negative maxRounds") {
+  test("Type: StateView -> Throws exception for negative maxRounds") {
     intercept[IllegalArgumentException] {
       StateView(
         phaseView = PhaseView.SetUp,
@@ -394,7 +389,7 @@ class TypeTest extends WebappSuite[Event, State, View] :
   }
 
   // Test: Invalid board with mismatched players
-  test("StateView -> Throws exception for board with missing player keys") {
+  test("Type: StateView -> Throws exception for board with missing player keys") {
     intercept[IllegalArgumentException] {
       StateView(
         phaseView = PhaseView.Playing,
@@ -411,13 +406,13 @@ class TypeTest extends WebappSuite[Event, State, View] :
   
 class WireTest extends WebappSuite[Event, State, View] :
 
-  test("I want to run this test inside WireTest."):
+  test("Wire: I want to run this test inside WireTest."):
     assertEquals(1,2)
 
   // Dummy StateMachine for testing (replace with actual implementation if needed)
   override val sm  = new Logic() 
 
-  test("decode(encode(event)) should be identity for Event") {
+  test("Wire: decode(encode(event)) should be identity for Event") {
     val events = Seq(
       Event.PlaceDice(1, 2),
       Event.SelectSkin("wood"),
@@ -432,7 +427,7 @@ class WireTest extends WebappSuite[Event, State, View] :
     }
   }
 
-  test("decode(encode(view)) should be identity for View") {
+  test("Wire: decode(encode(view)) should be identity for View") {
     val views = Seq(
       View(PhaseView.SetUp),
       View(PhaseView.Playing),
@@ -446,7 +441,7 @@ class WireTest extends WebappSuite[Event, State, View] :
     }
   }
 
-  test("Invalid Event decoding should fail") {
+  test("Wire: Invalid Event decoding should fail") {
     val invalidJson = ujson.Obj("type" -> ujson.Str("UnknownEvent"))
     val failure = sm.wire.eventFormat.decode(invalidJson)
 
@@ -454,7 +449,7 @@ class WireTest extends WebappSuite[Event, State, View] :
     assert(failure.failed.get.isInstanceOf[DecodingException])
   }
 
-  test("Invalid View decoding should fail") {
+  test("Wire: Invalid View decoding should fail") {
     val invalidJson = ujson.Obj(
       "phaseView" -> ujson.Obj("phase" -> ujson.Str("InvalidPhase"))
     )
@@ -537,36 +532,36 @@ class LogicTest extends WebappSuite[Event, State, View] :
     assertEquals(1,1)
 
   // score decision
-  test("calculateRoundWinner: should return the player with the highest score") :
+  test("Logic: calculateRoundWinner: should return the player with the highest score") :
     val players = List(player1, player2)
     val winner = logic.calculateRoundWinner(players)
     assertEquals(winner, Some(player2)) // Player2 has a higher score
   
 
-  test("calculateRoundWinner: should return None in case of a tie") :
+  test("Logic: calculateRoundWinner: should return None in case of a tie") :
     val players = List(player2, player6)
     val winner = logic.calculateRoundWinner(players)
     assertEquals(winner, None) // Both have the same score
 
   // rounds won decision
 
-  test("calculateGameWinner: should return the player with the highest roundsWon accounting for the last round - clear margin.") :
+  test("Logic: calculateGameWinner: should return the player with the highest roundsWon accounting for the last round - clear margin.") :
     val players = List(player1, player6)
     val winner = logic.calculateGameWinner(players)
     assertEquals(winner, Some(player6)) 
   
-  test("calculateGameWinner: should return None if the last round has made an equalizer.") :
+  test("Logic: calculateGameWinner: should return None if the last round has made an equalizer.") :
     val players = List(player1, player3)
     val winner = logic.calculateGameWinner(players)
     assertEquals(winner, None) // Both have the same roundsWon at the end of the round
   
-  test("calculateGameWinner: should return the player with the highest roundsWon accounting for the last round - out of equalizer."):
+  test("Logic: calculateGameWinner: should return the player with the highest roundsWon accounting for the last round - out of equalizer."):
     val players = List(player2, player3)
     val winner = logic.calculateGameWinner(players)
     assertEquals(winner, Some(player2)) // Both have the same roundsWon at the end of the round
     
 // stateWithNewBoards
-  test("stateWithNewBoards: should everything the same, just the players with empty boards."):
+  test("Logic: stateWithNewBoards: should everything the same, just the players with empty boards."):
     val players = List(player1, player2)
     val playersEmptyState = State(
       List(
@@ -583,24 +578,24 @@ class LogicTest extends WebappSuite[Event, State, View] :
 
   
 // deleteDice 
-  test("deleteDice: deletes an opponents dice from his map - only one present."):
+  test("Logic: deleteDice: deletes an opponents dice from his map - only one present."):
       val playerWithDeletedDice = logic.deleteDice(player1,player1.board,2,4)
       val boardWithout = player1.board.cells - ((1, 2))
       assertEquals(Grid(boardWithout), playerWithDeletedDice)
 
-  test("deleteDice: deletes an opponents dice from his map - multiple present."):
+  test("Logic: deleteDice: deletes an opponents dice from his map - multiple present."):
       val playerWithDeletedDice = logic.deleteDice(player7,player7.board,0,4)
       val boardWithout = player7.board.cells - ((0, 0)) - ((1, 0))
       assertEquals(Grid(boardWithout), playerWithDeletedDice)
 
-  test("deleteDice: delete an opponents dice from his - none to delete - return an Exception"): 
+  test("Logic: deleteDice: delete an opponents dice from his - none to delete - return an Exception"): 
     intercept[IllegalMoveException]{
       logic.deleteDice(player7,player7.board,0,1)
     } 
 
 // init 
 
-  test("init: intializes the game, should only setUp - without number of games given or skins - returns a success."):
+  test("Logic: init: intializes the game, should only setUp - without number of games given or skins - returns a success."):
     val initGame = logic.init(Seq("Cyriac","Leonard"))
     val playerC  = Player("Cyriac", "default",Grid.empty,(1,1),0)
     val playerL  = Player("Leonard", "default",Grid.empty,(1,1),0)
@@ -614,24 +609,24 @@ class LogicTest extends WebappSuite[Event, State, View] :
       State(finalState.players.sortBy(pl => pl.id.length),None,Phase.SetUp)
     )
 
-  test("init: intialization of the game should fail if there are less than 2 players - return an Exception "): 
+  test("Logic: init: intialization of the game should fail if there are less than 2 players - return an Exception "): 
     intercept[IllegalArgumentException]{
       logic.init(Seq("Cyriac"))
     }
 
-  test("init: intialization of the game should fail if there are more than 2 players - return an Exception "): 
+  test("Logic: init: intialization of the game should fail if there are more than 2 players - return an Exception "): 
     intercept[IllegalArgumentException]{
       logic.init(Seq("Cyriac","Leonard","Georg"))
     }
 
-  test("init: intialization of the game should fail if there are less than 2 players/None - return an Exception "): 
+  test("Logic: init: intialization of the game should fail if there are less than 2 players/None - return an Exception "): 
     intercept[IllegalArgumentException]{
       logic.init(Seq())
     }
   
 // transition 
 
-  test("Setup Phase - player1 chooses skin wood - returns a success"): 
+  test("Logic: Setup Phase - player1 chooses skin wood - returns a success"): 
     val state = logic.init(Seq("player1","player2"))
     
     val result = logic.transition(state)(userId = "player1", Event.SelectSkin("wood"))
@@ -656,7 +651,7 @@ class LogicTest extends WebappSuite[Event, State, View] :
     assert(eval)
     
 // check ligne 127 à 129 dans logic.scala something is weird. there is a declaration outside cases. 
-  test("Setup Phase - Choose Rounds 3 -- returns a success") :    
+  test("Logic: Setup Phase - Choose Rounds 3 -- returns a success") :    
     val state = logic.init(Seq("player1","player2"))
     
     val result = logic.transition(state)(userId = "player1", Event.ChooseRounds(3))
@@ -683,7 +678,7 @@ class LogicTest extends WebappSuite[Event, State, View] :
 
 
 // check  on ne peut pas set Node depuis l'extérieur. Sauf si utilisateur mets un chiffre different de 1,3,5 
-  test("Setup Phase - Choose Rounds 4 - sets the number of games to None - returns a success.") :    
+  test("Logic: Setup Phase - Choose Rounds 4 - sets the number of games to None - returns a success.") :    
     val state = logic.init(Seq("player1","player2"))
     
     val result = logic.transition(state)(userId = "player1", Event.ChooseRounds(4))
@@ -708,7 +703,7 @@ class LogicTest extends WebappSuite[Event, State, View] :
           nbrOfActi && renderingCorrect
     assert(eval)
 
-  test("Setup Phase - Ready - returns a success.") :    
+  test("Logic: Setup Phase - Ready - returns a success.") :    
     val state = logic.init(Seq("player1","player2"))
     
     val result = logic.transition(state)(userId = "player1", Event.Ready)
@@ -733,7 +728,7 @@ class LogicTest extends WebappSuite[Event, State, View] :
           nbrOfActi && renderingCorrect
     assert(eval)
 
-  test("Playing Phase - Place Dice") :
+  test("Logic: Playing Phase - Place Dice") :
     val state = logic.init(Seq("player1","player2"))
     val event = Event.PlaceDice(0, 1) // Player places a dice at row 1, column 1
     val playingState = State(
@@ -758,7 +753,7 @@ class LogicTest extends WebappSuite[Event, State, View] :
               assertEquals(playerThatPlayed.board.cells, Grid.empty.cells + ((0,1)->1))
               assert(playerThatPlayed.dice._2 < 7 && playerThatPlayed.dice._2 > 0 )
 
-  test("Playing Phase - Place Dice and kick some out of the others player.") :
+  test("Logic: Playing Phase - Place Dice and kick some out of the others player.") :
     val grid8: Grid = Grid(Map( // 17
       (0, 0) -> 2,
       (1, 1) -> 2, 
@@ -789,7 +784,7 @@ class LogicTest extends WebappSuite[Event, State, View] :
                 case Some(value) => value
               assertEquals(playerThatWaited.board.cells, grid7.cells - ((0,0)) - ((1,0)))
           
-  test("Phase Playing: RoundOver."): 
+  test("Logic: Phase Playing: RoundOver."): 
     val gridFull: Grid = Grid(Map( // 17
       (0, 0) -> 4,
       (1, 0) -> 4,
@@ -820,7 +815,7 @@ class LogicTest extends WebappSuite[Event, State, View] :
                 case Some(value) => value
               assertEquals(playerThatPlayed.roundsWon , 1)
 
-  test("Phase Playing: GameOver.") : 
+  test("Logic: Phase Playing: GameOver.") : 
     val gridFull: Grid = Grid(Map( // 17
       (0, 0) -> 4,
       (1, 0) -> 4,
@@ -847,7 +842,7 @@ class LogicTest extends WebappSuite[Event, State, View] :
             case Action.Render(st) => 
               assertEquals(st.phase, Phase.GameOver)
               
-  test("Phase Playing, Reset"): 
+  test("Logic: Phase Playing, Reset"): 
     val gridFull: Grid = Grid(Map( // 17
       (0, 0) -> 4,
       (1, 0) -> 4,
@@ -877,7 +872,7 @@ class LogicTest extends WebappSuite[Event, State, View] :
                 assertEquals(player.board , Grid.empty)
                 assertEquals(player.roundsWon, 0)
 
-  test("Phase GameOver, Event Reset"): 
+  test("Logic: Phase GameOver, Event Reset"): 
     val gridFull: Grid = Grid(Map( // 17
       (0, 0) -> 4,
       (1, 0) -> 4,

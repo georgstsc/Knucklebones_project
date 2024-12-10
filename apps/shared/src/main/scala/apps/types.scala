@@ -12,6 +12,21 @@ enum Event:
     case Ready                           // A player indicates readiness.
     case Reset                           // A player chooses to reset the game.
 
+object Event: 
+    def placeDice(row:Int, col:Int) : Event.PlaceDice =
+        require(row < 3 && row >= 0 && col < 3 && col >= 0, "Dice is out of bounds.")
+        Event.PlaceDice(row, col) 
+
+    def selectSkin(skin: String) : Event.SelectSkin = 
+        DiceSkins.allSkins.find(s => s == skin) match
+            case None => Event.SelectSkin("default")
+            case Some(value) => Event.SelectSkin(value)
+    
+    def chooseRounds(rounds: Int) : Event.ChooseRounds = 
+        require(rounds == 1 || rounds == 3 || rounds == 5, "Need to be either 1, 3 or 5 rounds.") 
+        Event.ChooseRounds(rounds) 
+            
+        
 enum Phase: 
     case SetUp                           // Players are setting up the game (choosing skins, rounds to be played...)
     case Playing                         // Players are playing the game
@@ -24,7 +39,14 @@ case class State(
     players      : List[Player],         // List of players (2-player game)
     maxRound     : Option[Int],          // Maximum round ("None" for freeplay)
     phase        : Phase                 // Current phase of the game
-)   
+):
+    require(
+        players.length == 2 && 
+        (maxRound match
+            case None => true
+            case Some(value) => value == 1 || value == 3 || value == 5 
+        ))
+
 
 case class Player(
     id       : UserId,        // Unique player id (Player 1 or Player 2)
@@ -33,6 +55,22 @@ case class Player(
     dice     : (Dice,Dice),   // Player's current dice roll (to be played immediately, visible) and the next one (invisible)
     roundsWon: Int            // How many rounds has the player
 ) {
+    require(
+        (DiceSkins.allSkins.find(s => s == diceSkin) match
+            case None => false 
+            case Some(value) => true
+        )
+        &&
+        roundsWon >= 0 
+        && 
+        dice._1 < 7
+        &&
+        dice._1 >= 0 
+        && 
+        dice._2 < 7
+        &&
+        dice._2 >= 0 
+    )
     /** Finds the score of this player using the dice they have placed on their board */
     def score : Int = 
         val toSee = this.board.cells.groupBy{case((row, col), value) => col}
@@ -99,6 +137,7 @@ case class Grid(cells: Map[(Int, Int), Int]) {
 
     /** Removes a dice value at the specified position. */
     def remove(row: Int, col: Int): Grid = {
+        require(row >= 0 && row < 3 && col < 3 && col >= 0)
         val updatedCells = cells - ((row, col))
         this.copy(cells = updatedCells)
     }
@@ -130,7 +169,13 @@ case class StateView (
     players      : List[UserId],             // Player scores
     dice         : DiceView,                 // Current dice and next dice (for current player)
     maxRounds    : Int                       // Total number of rounds in the game
-)
+): 
+    require(
+        board.size == 2 &&
+        scores.size == 2 &&
+        players.length == 2 && 
+        (maxRounds == 1 || maxRounds == 3 || maxRounds == 5)
+    )
 
 enum PhaseView:
   /** The game is being set up, waiting for player to set the rules and ready up*/

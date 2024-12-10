@@ -100,3 +100,20 @@ Grid Map build as follows :
 State(List(Player("player2","default",Grid(Map()),(1,4),0), Player("player1","default",Grid(Map()),(4,4),0)),None,Phase.Playing)
 
 State(List(Player("player1","default",Grid(Map()),(2,1),0), Player("player2","default",Grid(Map()),(5,4),0)),None,Phase.SetUp)
+
+val gridDefault = Grid(Map(
+    (0, 0) -> 1, // A die with value 1 at (0, 0)
+    (1, 0) -> 5, // A die with value 2 at (1, 0)
+    (2, 0) -> 0, // A die with value 2 at (2, 0)
+    (0, 1) -> 3, // A die with value 3 at (0, 1)
+    (1, 1) -> 2, // A die with value 3 at (1, 1)
+    (2, 1) -> 3, // A die with value 3 at (2, 1)
+    (0, 2) -> 4, // A die with value 4 at (0, 2)
+    (1, 2) -> 6, // A die with value 4 at (0, 2)
+    (2, 2) -> 2  // A die with value 4 at (0, 2)
+  ))
+
+val playerDefault = Player("1","wood",gridDefault,(2,2),2)
+
+val twoPlayer: List[Player] = List(playerDefault, playerDefault)
+Grid.empty.addDie(0, 3)
