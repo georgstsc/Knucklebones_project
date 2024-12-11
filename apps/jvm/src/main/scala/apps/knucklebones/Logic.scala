@@ -176,6 +176,7 @@ class Logic extends StateMachine[Event, State, View]:
                         }
                     case Event.Reset =>
 
+
                         Seq(Action.Render(state.copy(
                             phase = Phase.GameOver
                         )))
@@ -194,9 +195,11 @@ class Logic extends StateMachine[Event, State, View]:
                                 phase = Phase.GameOver
                             ))) 
                         else
-                            // No winner can be declared, players play another round
-                            Seq(Action.Render(stateWithNewBoards(state)))
-
+                            event match {
+                                case _ =>
+                                    // No winner can be declared, players play another round
+                                    Seq(Action.Render(stateWithNewBoards(state)))
+                            }
                     case _ => {
                         // Freeplay mode: reset boards and continue playing
                         Seq(Action.Render(stateWithNewBoards(state)))
@@ -205,7 +208,6 @@ class Logic extends StateMachine[Event, State, View]:
             }
 
             case Phase.GameOver => {
-                //TODO check what to with winner in terms of UI moslty
                 event match {
                     case Event.Reset => {
                         Seq(Action.Render(init(state.players.map(player => player.id)))) // Reset game with current players
