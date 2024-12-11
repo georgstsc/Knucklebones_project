@@ -226,6 +226,55 @@ class TypeTest extends WebappSuite[Event, State, View] :
     }
   }
 
+
+  test("Typ: Grid -> cascade, doesn't change if not necessary - returns a success."): 
+    val gridt = Grid(Map(
+      (0, 0) -> 1,
+      (2, 0) -> 2
+    ))
+    val gridC = Grid(Map(
+      (0, 0) -> 1,
+      (1, 0) -> 2,
+    ))
+    assertEquals(gridt.cascadeValues,gridC) 
+
+  test("Typ: Grid -> cascade, gives expected behaviour - returns a success."): 
+    val gridt = Grid(Map(
+      (0, 0) -> 1, (0, 2) -> 3,
+                   (1, 1) -> 4, 
+      (2, 0) -> 2, 
+    ))
+    val gridC = Grid(Map(
+      (0, 0) -> 1, (1, 0) -> 2, 
+      (0, 1) -> 4, 
+      (0, 2) -> 3, 
+    ))
+    assertEquals(gridt.cascadeValues,gridC) 
+
+  
+  test("Typ: Grid -> cascade, doesn't change if not necessary - returns a success."): 
+    val gridt = Grid(Map(
+      (1, 0) -> 5,
+      (2, 0) -> 6
+    ))
+    val gridC = Grid(Map(
+      (0, 0) -> 5,
+      (1, 0) -> 6,
+    ))
+    assertEquals(gridt.cascadeValues,gridC) 
+  
+  test("Typ: Grid -> cascade, one value per collumn - returns a success."): 
+    val gridt = Grid(Map(
+      (0, 1) -> 8, 
+      (1, 0) -> 3, (1, 2) -> 9
+    ))
+    val gridC = Grid(Map(
+      (0, 0) -> 3,
+      (0, 1) -> 8, 
+      (0, 2) -> 9, 
+    ))
+    assertEquals(gridt.cascadeValues,gridC) 
+
   // Test: Retrieving dice value
   test("Type: Grid -> getValue retrieves None for empty position") {
     assertEquals(emptyGrid.getValue(1, 1), None)

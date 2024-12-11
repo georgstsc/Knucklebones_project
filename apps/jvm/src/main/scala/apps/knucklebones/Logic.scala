@@ -49,7 +49,7 @@ class Logic extends StateMachine[Event, State, View]:
             }
         }
         // Remove all matching positions
-        positionsToDelete.foldLeft(board)((updatedBoard, row) => updatedBoard.remove(row, col))
+        positionsToDelete.foldLeft(board)((updatedBoard, row) => updatedBoard.remove(row, col)).cascadeValues
     }
 
     override val appInfo: AppInfo = AppInfo(
