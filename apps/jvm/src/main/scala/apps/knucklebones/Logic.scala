@@ -69,7 +69,7 @@ class Logic extends StateMachine[Event, State, View]:
             throw new IllegalArgumentException("Knucklebones requires exactly two players to play.")
     
         // Randomly shuffle dice skins to assign to players
-        val skins: Set[String] = Set("Default", "Wood", "Gold", "Gem") 
+        val skins: Set[String] = DiceSkins.allSkins
         val shuffledSkins: Seq[String] = Random.shuffle(skins.toSeq) 
 
         // Randomly select first player (current player of round 0)
@@ -109,7 +109,13 @@ class Logic extends StateMachine[Event, State, View]:
             case Phase.Playing => {
                 event match {
                     case Event.PlaceDice(col) => // Player plays their turn by placing their dice
+                        // Check if the player attempting to play is in fact the current player
                         val currentPlayer = state.players.head
+
+                        if (currentPlayer.id != userId) {
+                            throw IllegalMoveException("You must wait for the other player to complete their turn.")
+                        }
+
                         val currentBoard = currentPlayer.board
                         val currentDie = currentPlayer.dice._1
 
