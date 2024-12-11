@@ -1,0 +1,200 @@
+package apps
+package knucklebones
+
+import PhaseView.* 
+import cs214.webapp.*
+import cs214.webapp.client.*
+import scalatags.JsDom.all
+import scalatags.JsDom.all.*
+
+import scala.scalajs.js.annotation.{JSExportAll, JSExportTopLevel}
+
+@JSExportTopLevel("knucklebones_html")
+object HtmlUI extends WSClientApp:
+  def appId: String = "knucklebones"
+  def uiId: String = "html"
+
+  def init(userId: UserId, sendMessage: ujson.Value => Unit, target: Target): ClientAppInstance =
+    HtmlUIInstance(userId, sendMessage, target)
+
+class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: Target)
+    extends StateMachineClientAppInstance[Event, View](userId, sendMessage, target):
+
+  override val wire = knucklebones.Wire
+
+  override def render(userId: UserId, view: View): Frag =
+    frag(
+      h2(b("Knucklebones ")),
+      view.phaseView match 
+        case PhaseView.SetUp => renderSetup()
+        case v: PhaseView.Playing => renderGameBoard(v)
+        case _ => renderDefault()
+    )
+
+  def renderSetup(): Frag = 
+    frag(
+      h2("SETUP"),
+      button(
+        "rdy",
+        onclick := (() => sendEvent(Event.Ready))
+      )
+    )
+
+  def renderDefault(): Frag = 
+    h1("DEFAULT")
+
+  /*main render function for playing view */
+  def renderGameBoard(phaseView :PhaseView.Playing): Frag = 
+    div(
+      style := """
+        position: relative;
+        width: 615px;
+        height: 615px;
+      """,
+      /* Render back ground */
+      img(
+        src := "/static/backGround.jpg",
+        style := """
+          position: absolute;
+          top: 0;
+          left: 50%;
+          transform: translateX(-50%); /* Centré horizontalement */
+          width: 100%;
+          height: 100%;
+          z-index: 0; /* Assurez-vous que l'image se trouve derrière tout autre contenu */
+          object-fit: contain; /* L'image est entièrement visible sans déformation */
+        """
+        ),
+      /* Render static stuff */
+      renderStatic("/static/resetButton-modified.png"),
+      renderStatic("/static/yourBoard-modified.png"),
+      renderStatic("/static/myBoard-modified.png"),
+      renderStatic("/static/diceArrow-modified.png"),
+      renderStatic("/static/opponentDice-modified.png"),
+      renderStatic("/static/playerOneScore-modified.png"),
+      renderStatic("/static/playerTwoScore-modified.png"),
+      renderStatic("/static/rounds-modified.png"),
+      renderStatic("/static/playerOneScore-modified.png"),
+
+      /* Render buttons */
+      renderSingleButton(72,85,19.5,7)(() => sendEvent(Event.Reset)),
+      render3x3GridButton(22.5,50,43),
+
+      /* Render dynamic stuff */
+      renderDice(5.55,54.75,13.8,5,"/static/magicDices.png"), //current player dice
+      //renderDice(0,0,0,"/static/magicDices.png"),      //incoming dice
+      //renderDice(0,0,0,"/static/magicDices.png"),      //opponent dice 
+      render3x3GridDice(23.5,54.5,"/static/magicDices.png", phaseView.player.board), //current player board 
+      render3x3GridDice(23.5,5,"/static/magicDices.png", phaseView.opponent.board)  //opponent player board 
+
+  )
+
+
+  def renderStatic(source: String): Frag =
+    img(
+        src := source,
+        style := """
+          position: absolute;
+          top: 0;
+          left: 50%;
+          transform: translateX(-50%); /* Centré horizontalement */
+          width: 100%;
+          height: 100%;
+          z-index: 1; 
+          object-fit: contain; /* L'image est entièrement visible sans déformation */
+        """
+        )
+
+  def renderSingleButton(x: Double, y: Double, width: Double, height: Double)(action: () => Unit): Frag = 
+    button(
+      "push here",
+      style := s"""
+        background: none;    /* Pas de couleur de fond */
+        border: none;        /* Supprime la bordure */
+        color: transparent;  /* Rend le texte invisible */
+        position: absolute;
+        z-index: 3;
+        top: ${y}%; 
+        left: ${x}%;
+        width: ${width}%;
+        height: ${height}%;
+      """,
+      onclick := {action}
+    )
+
+  def render3x3GridButton(xPos: Double, yPos: Double, size: Double): Frag = 
+    div(
+      style := s"""
+          position: absolute;
+          top: ${yPos}%; 
+          left: ${xPos}%;
+          width: ${size}%;
+          height: ${size}%; 
+          z-index: 3;
+        """,
+        frag(
+          for {
+            i <- 0 to 2
+            j <- 0 to 2
+            } yield renderSingleButton(i*33,j*33, 33 ,33)(() => sendEvent(Event.PlaceDice(i)))
+        )
+      )
+
+  def renderDice(
+    xPos: Double,
+    yPos: Double,
+    size: Double,
+    diceValue: Int,
+    diceSrc: String
+    ): Frag =
+      require(diceValue >= 0 && diceValue <= 6) 
+      // val size: Double = 13.8; => cste ok si dé sur le fond
+      div(
+        style := s"""
+          position: absolute;
+          top: ${yPos}%;
+          left: ${xPos}%;
+          width: ${size}%;
+          height: ${size}%;
+          overflow: hidden;
+          z-index: 2;
+          """,
+        img(
+          src := diceSrc,
+          style := s"""
+            position: absolute;
+            left: ${-(diceValue-1) * 100}%;
+            height: 100%;
+            width: auto;
+          """
+        )
+      )
+
+
+  def render3x3GridDice(
+    xPos: Double,
+    yPos: Double,
+    diceSrc: String,
+    gridValues: Grid
+    ): Frag =
+
+      val spaceCste: Double = 33;
+
+      div(
+        style := s"""
+          position: absolute;
+          top: ${yPos}%; 
+          left: ${xPos}%; 
+          width: 41%; 
+          height: 41%; 
+          z-index: 2;
+
+        """,
+        for {
+          x <- 0 to 2
+          y <- 0 to 2
+          if gridValues.cells.contains((x,y))
+        } yield renderDice(x * spaceCste, y * spaceCste, 32, gridValues.cells((x,y)), diceSrc)
+      )
+
+  
