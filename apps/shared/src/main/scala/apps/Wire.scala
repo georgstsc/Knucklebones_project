@@ -52,37 +52,23 @@ object Wire extends AppWire[Event, View]:
                     case PhaseView.Playing(player, opponent
                     ) =>
                         ujson.Obj(
-                             "phase" -> ujson.Str("Playing"),
+                            "phase" -> ujson.Str("Playing"),
                             // Player-specific data
-                            "player" -> ujson.Obj(
-                                "score" -> ujson.Num(player.score),
-                                "board" -> Grid.encode(player.board),
-                                "currentDie" -> ujson.Num(player.dice._1),
-                                "nextDie" -> ujson.Num(player.dice._2), // Only available to the player client
-                                "roundsWon" -> ujson.Num(player.roundsWon)
-                            ),
+                            "player" -> Player.encode(player),
                             // Opponent-specific data
-                            "opponent" -> ujson.Obj(
-                                "score" -> ujson.Num(opponent.score),
-                                "board" -> Grid.encode(opponent.board),
-                                "currentDie" -> ujson.Num(opponent.dice._1),
-                                // Omitting nextDie for the opponent
-                                "roundsWon" -> ujson.Num(opponent.roundsWon)
+                            "opponent" -> Player.encode(opponent)
                             )
-                        )
 
                     case PhaseView.RoundOver(scores) =>
                         ujson.Obj(
                             "phase" -> ujson.Str("RoundOver"),
-                            "score1" -> ujson.Num(scores._1),
-                            "score2" -> ujson.Num(scores._2)
+                            "scores" -> encodeScoreView(scores)
                         )
 
                     case PhaseView.GameOver(roundScores) =>
                         ujson.Obj(
                             "phase" -> ujson.Str("GameOver"),
-                            "roundScore1" -> ujson.Num(roundScores._1),
-                            "roundScore2" -> ujson.Num(roundScores._2)                        
+                            "roundScores" -> encodeScoreView(roundScores)        
                         )
                 })
             )
@@ -106,7 +92,9 @@ object Wire extends AppWire[Event, View]:
                     PhaseView.RoundOver(scores)
 
                 case "GameOver" =>
-                    val roundScores = decodeScoreView(obj("phaseView").obj("roundScore"))
+                    val roundScores = decodeScoreView(
+                        obj("phaseView").obj("roundScores")
+                    )
                     PhaseView.GameOver(roundScores)
             }
 
@@ -129,5 +117,12 @@ object Wire extends AppWire[Event, View]:
             val score1 = js("score1").num.toInt
             val score2 = js("score2").num.toInt
             (score1, score2)
+        }
+
+        def encodeScoreView(view: ScoreView): ujson.Value = {
+            ujson.Obj(
+                "score1" -> view._1,
+                "score2" -> view._2
+            )
         }
 }

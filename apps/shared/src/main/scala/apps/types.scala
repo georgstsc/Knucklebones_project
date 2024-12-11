@@ -78,11 +78,11 @@ object Player {
     // Custom encoder for Player
     def encode(player: Player): ujson.Obj = {
         ujson.Obj(
-        "id" -> ujson.Str(player.id),               // Player's unique ID
-        "diceSkin" -> ujson.Str(player.diceSkin),   // Dice skin chosen
-        "board" -> Grid.encode(player.board),       // Encode the board
-        "dice" -> ujson.Arr(player.dice._1, player.dice._2),  // Current and next dice
-        "roundsWon" -> ujson.Num(player.roundsWon)  // Rounds won
+        "id"        -> ujson.Str(player.id),                        // Player's unique ID
+        "diceSkin"  -> ujson.Str(player.diceSkin),                  // Dice skin chosen
+        "board"     -> Grid.encode(player.board),                   // Encode the board
+        "dice"      -> ujson.Arr(player.dice._1, player.dice._2),   // Current and next dice
+        "roundsWon" -> ujson.Num(player.roundsWon)                  // Rounds won
         )
     }
 
