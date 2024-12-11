@@ -227,24 +227,10 @@ class Logic extends StateMachine[Event, State, View]:
                     val (player, opponent) = if (player1.id == userId) (player1, player2) 
                                              else (player2, player1)
 
-                    // Extract relevant data for the view
-                    val playerBoard = player.board               // Current player's board
-                    val opponentBoard = opponent.board           // Opponent's board
-                    val playerDice = player.dice                 // Current player's dice
-                    val opponentDice = opponent.dice._1          // Opponent's next dice roll
-                    val roundScore = Map(                        // Map of rounds won by players
-                        player1.id -> player1.roundsWon, 
-                        player2.id -> player2.roundsWon
-                    )
-
                     // Return the constructed Playing phase view
                     View(
                         PhaseView.Playing(
-                            myBoard       = playerBoard,
-                            opponentBoard = opponentBoard,
-                            myDice        = playerDice,
-                            opponentDice  = opponentDice,
-                            roundScore    = roundScore
+                            player, opponent
                         )
                     )
                 case _ =>
@@ -258,10 +244,7 @@ class Logic extends StateMachine[Event, State, View]:
             // Ensure exactly two players exist and extract them
             state.players match {
                 case List(player1, player2) => 
-                    val scores = Map(                          // Map of current scores
-                        player1.id -> player1.score, 
-                        player2.id -> player2.score
-                    )
+                    val scores = (player1.score, player2.score)
                     
                     // Return the constructed RoundOver phase view
                     View(PhaseView.RoundOver(scores = scores))
@@ -276,13 +259,10 @@ class Logic extends StateMachine[Event, State, View]:
             // Ensure exactly two players exist and extract them
             state.players match {
                 case List(player1, player2) => 
-                    val roundScore = Map(                      // Map of rounds won by players
-                        player1.id -> player1.roundsWon, 
-                        player2.id -> player2.roundsWon
-                    )
+                    val roundScores = (player1.roundsWon, player2.roundsWon)
                     
                     // Return the constructed GameOver phase view
-                    View(PhaseView.GameOver(roundScore = roundScore))
+                    View(PhaseView.GameOver(roundScores = roundScores))
                 case _ =>
                     // If there are not exactly two players, the game state is invalid
                     throw new IllegalStateException("Players list must have exactly two players.")
