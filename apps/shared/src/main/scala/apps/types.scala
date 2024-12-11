@@ -4,29 +4,13 @@ package knucklebones
 import cs214.webapp.*
 import cs214.webapp.UserId
 import scala.util.Random
+import ujson.*
 
 enum Event:
-    case PlaceDice(row: Int, col: Int)   // Place the dice in the specified cell.
-    case SelectSkin(skin: String)        // Player selects their dice skin.
-    case ChooseRounds(rounds: Int)       // Player selects the number of rounds to be played.
+    case PlaceDice(col: Int)   // Place the dice in the specified cell.
     case Ready                           // A player indicates readiness.
     case Reset                           // A player chooses to reset the game.
 
-object Event: 
-    def placeDice(row:Int, col:Int) : Event.PlaceDice =
-        require(row < 3 && row >= 0 && col < 3 && col >= 0, "Dice is out of bounds.")
-        Event.PlaceDice(row, col) 
-
-    def selectSkin(skin: String) : Event.SelectSkin = 
-        DiceSkins.allSkins.find(s => s == skin) match
-            case None => Event.SelectSkin("default")
-            case Some(value) => Event.SelectSkin(value)
-    
-    def chooseRounds(rounds: Int) : Event.ChooseRounds = 
-        require(rounds == 1 || rounds == 3 || rounds == 5, "Need to be either 1, 3 or 5 rounds.") 
-        Event.ChooseRounds(rounds) 
-            
-        
 enum Phase: 
     case SetUp                           // Players are setting up the game (choosing skins, rounds to be played...)
     case Playing                         // Players are playing the game
@@ -90,6 +74,39 @@ object Player {
     // Finds other player, usually player who's turn it is next
     def next(players: Vector[Player], currentPlayer: Player): Player =
         players.find(_.id != currentPlayer.id).getOrElse(currentPlayer)
+
+    // Custom encoder for Player
+    def encode(player: Player): ujson.Obj = {
+        ujson.Obj(
+        "id" -> ujson.Str(player.id),               // Player's unique ID
+        "diceSkin" -> ujson.Str(player.diceSkin),   // Dice skin chosen
+        "board" -> Grid.encode(player.board),       // Encode the board
+        "dice" -> ujson.Arr(player.dice._1, player.dice._2),  // Current and next dice
+        "roundsWon" -> ujson.Num(player.roundsWon)  // Rounds won
+        )
+    }
+
+    def encodeAsOpponent(player: Player): ujson.Obj = {
+        ujson.Obj(
+            "id"        -> ujson.Str(player.id),           // Player's unique ID
+            "diceSkin"  -> ujson.Str(player.diceSkin),     // Dice skin chosen
+            "board"     -> Grid.encode(player.board),      // Encode the board
+            "dice"      -> ujson.Arr(player.dice._1, 0),   // Current and next dice
+            "roundsWon" -> ujson.Num(player.roundsWon)     // Rounds won
+        )
+    }
+
+    // Custom decoder for Player
+    def decode(value: ujson.Value): Player = {
+        val obj = value.obj
+        Player(
+        id = obj("id").str,                              // Extract Player ID
+        diceSkin = obj("diceSkin").str,                  // Extract dice skin
+        board = Grid.decode(obj("board")),               // Decode the board
+        dice = (obj("dice")(0).num.toInt, obj("dice")(1).num.toInt),  // Extract dice
+        roundsWon = obj("roundsWon").num.toInt          // Extract rounds won
+        )
+    }
 }
 
 /*
@@ -153,8 +170,37 @@ case class Grid(cells: Map[(Int, Int), Int]) {
     } 
 
 object Grid {
-  // Define a companion object method for empty
-  def empty: Grid = Grid(Map.empty)
+    // Define a companion object method for empty
+    def empty: Grid = Grid(Map.empty)
+
+    // Custom encoder for Griddef 
+    def encode(grid: Grid): ujson.Obj = {
+        val cellsJson = grid.cells.map {
+            case ((row, col), value) =>
+                ujson.Obj(
+                    "row" -> ujson.Num(row),
+                    "col" -> ujson.Num(col),
+                    "value" -> ujson.Num(value)
+                )
+        }.toSeq
+
+        // Construct ujson.Arr from the cellsJson sequence
+        val cellsArray = ujson.Arr(cellsJson*)
+        ujson.Obj("cells" -> cellsArray)
+    }
+
+    // Custom decoder for Grid
+    def decode(value: ujson.Value): Grid = {
+        val cells = value.obj("cells").arr.map { cellJson =>
+        // Extract the row, col, and value from each object in the array
+        val row = cellJson.obj("row").num.toInt
+        val col = cellJson.obj("col").num.toInt
+        val v = cellJson.obj("value").num.toInt
+        ((row, col), v)
+        }.toMap  // Convert the list of tuples into a Map
+        
+        Grid(cells)  // Rebuild the Grid with the decoded cells
+    }
 }
 
 case class View(
@@ -181,19 +227,21 @@ enum PhaseView:
   /** The game is being set up, waiting for player to set the rules and ready up*/
   case SetUp
   /** The game is ongoing, with the current round and whose turn it is */
-  case Playing
+  case Playing(player: PlayerView, opponent: OpponentView) 
 
   /** The game is finished with potential winners */
-  case RoundOver
+  case RoundOver (scores: ScoreView)
 
   /** The entire game has ended */
-  case GameOver
+  case GameOver (roundScores: ScoreView)
 
 
 type Dice      = Int
-type BoardView = Array[Array[Int]]     // Represents a player's 3x3 grid
-type DiceView  = (Dice, Option[Dice])  // Current dice and next dice
-type ScoreView = Map[UserId, Int]      // Cumulative scores of both players
+type PlayerView = Player
+type OpponentView = Player 
+type BoardView = Grid              // Represents a player's 3x3 grid
+type DiceView  = (Dice, Dice)      // Current dice and next dice
+type ScoreView = (Int, Int)  // Cumulative scores of both players
 
 
 object DiceSkins:
@@ -202,14 +250,3 @@ object DiceSkins:
     val Gold = "gold"
     val Gem = "gem"
     val allSkins = Set(Default, Wood, Gold, Gem)
-
-extension (board: Array[Array[Int]])
-    def scoreAfterPlacement(row: Int, col: Int, dice: Dice): Int =
-        val updatedBoard = board.map(_.clone)
-        updatedBoard(row)(col) = dice   
-        updatedBoard.flatten
-            .groupBy(identity)
-            .map {case (value, group) =>
-                if value != 0 then group.length * value else 0
-            }
-            .sum

@@ -19,7 +19,7 @@ class Logic extends StateMachine[Event, State, View]:
         val p2 = sortedPlayers.tail.head
 
         // There can only be one winner, otherwise it's a tie
-        if p1.score == p2.score then None else Some(p1)
+        if s(p1) == s(p2) then None else Some(p1)
     }
 
     /** Finds the possible winner of the round based on the players and their scores */
@@ -68,73 +68,47 @@ class Logic extends StateMachine[Event, State, View]:
         if (clients.size != 2) then
             throw new IllegalArgumentException("Knucklebones requires exactly two players to play.")
     
+        // Randomly shuffle dice skins to assign to players
+        val skins: Set[String] = Set("Default", "Wood", "Gold", "Gem") 
+        val shuffledSkins: Seq[String] = Random.shuffle(skins.toSeq) 
+
         // Randomly select first player (current player of round 0)
         val shuffledPlayers = Random.shuffle(clients)
         val player1 = Player(
-            id         = shuffledPlayers.head,                         // Player is the frist player 
-            diceSkin   = "default",                                    // By default, players have the "default" skin
-            Grid.empty,                                                // Both players begin with empty boards
-            dice       = (Random.between(1,7), Random.between(1,7)),   // Both players begin knowing their next dice to play
-            roundsWon  = 0                                             // Both players begin having not won anything
+            id        = shuffledPlayers.head,                         // Player is the frist player 
+            diceSkin  = shuffledSkins.head,                           // Player 1 is assigned a random skin
+            board     = Grid.empty,                                   // Both players begin with empty boards
+            dice      = (Random.between(1,7), Random.between(1,7)),   // Both players begin knowing their next dice to play
+            roundsWon = 0                                             // Both players begin having not won anything
             )
         val player2 = player1.copy(
-            id   = shuffledPlayers.tail.head,                   // Player 2 is the second player
-            dice = (Random.between(1,7), Random.between(1,7))   // Roll new dice for player2
+            id       = shuffledPlayers.tail.head,                  // Player 2 is the second player
+            diceSkin = shuffledSkins(1),                           // Player 2 is assigne a random skin different from player 1
+            dice     = (Random.between(1,7), Random.between(1,7))  // Roll new dice for player2
             ) 
 
         // Initialise game state
         State(
-            players = List(player1, player2),
-            maxRound = None,                          // Initially no maxRound (ie freeplay)
-            phase = Phase.SetUp                       // Players begin by deciding on game rules
+            players  = List(player1, player2),
+            maxRound = Some(3),                  // By default, maxRound is set to 3
+            phase    = Phase.SetUp               // Players begin by deciding on game rules
         )
 
     override def transition(state: State)(userId: UserId, event: Event): Try[Seq[Action[State]]] = Try:
         state.phase match {
             case Phase.SetUp => {
                 event match {
-                    // Event where a player selects their dice skin
-                    case Event.SelectSkin(skin) =>
-                        // Update the player's dice skin directly in the players list
-                        val updatedPlayers = state.players.map { player =>
-                            if (player.id == state.players.head.id) {
-                                player.copy(diceSkin = skin)
-                            } else {
-                                player
-                            }
-                        }
-
-                        // Return the updated state
-                        Seq(Action.Render(state.copy(players = updatedPlayers)))
-
-                    // Event where ONLY player 1 selects the number of rounds
-                    case Event.ChooseRounds(rounds) =>
-                        if (state.players.head.id == "player1") {
-                            // Validate the chosen number of rounds
-                            val validRounds = Set(1, 3, 5)
-                            val updatedMaxRounds = if (validRounds.contains(rounds)) {
-                                Some(rounds) // Set of chosen rounds if valid (1, 3, or 5)
-                            } else {
-                                None // Freeplay if rounds are not valid
-                            }
-
-                            // Update the state with new maxRound value
-                            val updatedState = state.copy(maxRound = updatedMaxRounds)
-                            Action.Render(updatedState)
-                        } else {
-                            // If it's not player 1, no change in the state
-                            Action.Render(state)
-                        }
-                    // Event where ANY player has declared the set up to be over, and the game can start
-                    val gameState = state.copy(phase = Phase.Playing)
-                        Seq(Action.Render(gameState))
+                    // If any player is Ready, the game starts
+                    case Event.Ready => {
+                        Seq(Action.Render(state.copy(phase = Phase.Playing)))
+                    }
                     case _ => Seq(Action.Render(state)) // No change for other events
                 }
             }
 
             case Phase.Playing => {
                 event match {
-                    case Event.PlaceDice(row, col) => // Player plays their turn by placing their dice
+                    case Event.PlaceDice(col) => // Player plays their turn by placing their dice
                         val currentPlayer = state.players.head
                         val currentBoard = currentPlayer.board
                         val currentDie = currentPlayer.dice._1
@@ -142,10 +116,10 @@ class Logic extends StateMachine[Event, State, View]:
                         // Attempt to add die to the grid
                         val updatedBoard = currentBoard.addDie(col, currentDie)
                         // Remove placed die from player's hand and add new one
-                        val newcurrentPlayer = currentPlayer.copy(
+                        val newCurrentPlayer = currentPlayer.copy(
                             dice = (
                                 currentPlayer.dice._2,
-                                1 + Random.nextInt(6)  
+                                Random.between(1, 7)  
                             )
                         )
 
@@ -159,7 +133,7 @@ class Logic extends StateMachine[Event, State, View]:
                             )
                         // Update players with new boards
                         val playersWithNewBoards = List(
-                            currentPlayer.copy(board = updatedBoard),   
+                            newCurrentPlayer.copy(board = updatedBoard),   
                             opponent.copy(board = opponentBoard)
                             )
 
@@ -182,11 +156,16 @@ class Logic extends StateMachine[Event, State, View]:
                             * Note: the player that fills their board first and thus causes the round to end 
                             * get's to play first on the next round
                             */
-                            val updatedState = state.copy(players = updatedPlayers)
+                            val updatedState = state.copy(
+                                players = updatedPlayers,
+                                phase = Phase.RoundOver)
                             Seq(Action.Render(updatedState))
                         } else {
                             // If the round isn't over, the game continues
-                            val newOrderedPlayers = List(opponent, currentPlayer) // Switch the order of players
+                            val newOrderedPlayers = List(
+                                playersWithNewBoards.tail.head,
+                                playersWithNewBoards.head
+                                ) // Switch the order of players
                             Seq(Action.Render(state.copy(players = newOrderedPlayers)))
                         }
                     case Event.Reset =>
@@ -233,10 +212,62 @@ class Logic extends StateMachine[Event, State, View]:
         }
 
     override def project(state: State)(userId: UserId): View = {
-        state.phase match {
-            case Phase.SetUp     => View(PhaseView.SetUp)
-            case Phase.Playing   => View(PhaseView.Playing)
-            case Phase.RoundOver => View(PhaseView.RoundOver)
-            case Phase.GameOver  => View(PhaseView.GameOver)
+    // Match the current phase of the game to determine the appropriate view
+    state.phase match {
+        // During the SetUp phase, the view is simple and contains no additional data
+        case Phase.SetUp => 
+            View(PhaseView.SetUp)
+
+        // During the Playing phase, we need to construct a detailed view for the player
+        case Phase.Playing => {
+            // Ensure exactly two players exist and extract them
+            state.players match {
+                case List(player1, player2) =>
+                    // Determine which player is the current player and who is their opponent
+                    val (player, opponent) = if (player1.id == userId) (player1, player2) 
+                                             else (player2, player1)
+
+                    // Return the constructed Playing phase view
+                    View(
+                        PhaseView.Playing(
+                            player, opponent
+                        )
+                    )
+                case _ =>
+                    // If there are not exactly two players, the game state is invalid
+                    throw new IllegalStateException("Players list must have exactly two players.")
+            }
+        }
+
+        // During the RoundOver phase, we show the scores of both players
+        case Phase.RoundOver => {
+            // Ensure exactly two players exist and extract them
+            state.players match {
+                case List(player1, player2) => 
+                    val scores = (player1.score, player2.score)
+                    
+                    // Return the constructed RoundOver phase view
+                    View(PhaseView.RoundOver(scores = scores))
+                case _ =>
+                    // If there are not exactly two players, the game state is invalid
+                    throw new IllegalStateException("Players list must have exactly two players.")
+            }
+        }
+
+        // During the GameOver phase, we show the final round scores
+        case Phase.GameOver => {
+            // Ensure exactly two players exist and extract them
+            state.players match {
+                case List(player1, player2) => 
+                    val roundScores = (player1.roundsWon, player2.roundsWon)
+                    
+                    // Return the constructed GameOver phase view
+                    View(PhaseView.GameOver(roundScores = roundScores))
+                case _ =>
+                    // If there are not exactly two players, the game state is invalid
+                    throw new IllegalStateException("Players list must have exactly two players.")
+            }
         }
     }
+}
+
