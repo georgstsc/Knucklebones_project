@@ -175,13 +175,11 @@ class Logic extends StateMachine[Event, State, View]:
                             Seq(Action.Render(state.copy(players = newOrderedPlayers)))
                         }
                     case Event.Reset =>
-                        val gameOverPlayers = calculateGameWinner(state.players)
 
                         Seq(Action.Render(state.copy(
-                            players = gameOverPlayers.toList,
                             phase = Phase.GameOver
                         )))
-                    case _ => throw AssertionError("Impossible!")
+                    case _ => throw AssertionError("Impossible! You are playing the game.")
                 }
             }
 
