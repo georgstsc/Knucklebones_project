@@ -22,7 +22,7 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
 
   override val wire = knucklebones.Wire
 
-  override def render(userId: UserId, view: View): Frag =
+  override def render(userId: UserId,view: View): Frag =
     frag(
       h2(b("Knucklebones ")),
       view.phaseView match 
@@ -44,7 +44,12 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
     h1("DEFAULT")
 
   /*main render function for playing view */
-  def renderGameBoard(phaseView :PhaseView.Playing): Frag = 
+  def renderGameBoard(phaseView :PhaseView.Playing): Frag =
+    /*val diceSkinPlayerSrc: (String,String) = 
+      phaseView.player.diceSkin match
+        case "" => */
+        
+      
     div(
       style := """
         position: relative;
@@ -81,11 +86,11 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
       render3x3GridButton(22.5,50,43),
 
       /* Render dynamic stuff */
-      renderDice(5.55,54.75,13.8,5,"/static/magicDices.png"), //current player dice
-      //renderDice(0,0,0,"/static/magicDices.png"),      //incoming dice
-      //renderDice(0,0,0,"/static/magicDices.png"),      //opponent dice 
-      render3x3GridDice(23.5,54.5,"/static/magicDices.png", phaseView.player.board), //current player board 
-      render3x3GridDice(23.5,5,"/static/magicDices.png", phaseView.opponent.board)  //opponent player board 
+      renderDice       (5.65,54.75,13.8,phaseView.player.dice._1,"/static/magicDices.png"),   //current player dice
+      renderDice       (5.65,81.75, 13.8,phaseView.player.dice._2,"/static/magicDices.png"),  //incoming dice 
+      renderDice       (5.65,5.6,13.8,phaseView.opponent.dice._1,"/static/magicDices.png"),   //opponent dice 
+      render3x3GridDice(23.5,54.5,"/static/magicDices.png", phaseView.player.board),          //current player board 
+      render3x3GridDice(23.5,5,"/static/magicDices.png", phaseView.opponent.board)           //opponent player board 
 
   )
 
@@ -193,8 +198,8 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
         for {
           x <- 0 to 2
           y <- 0 to 2
-          if gridValues.cells.contains((x,y))
-        } yield renderDice(x * spaceCste, y * spaceCste, 32, gridValues.cells((x,y)), diceSrc)
+          if gridValues.cells.contains((y,x))
+        } yield renderDice(x * spaceCste, y * spaceCste, 32, gridValues.cells((y,x)), diceSrc)
       )
 
   
