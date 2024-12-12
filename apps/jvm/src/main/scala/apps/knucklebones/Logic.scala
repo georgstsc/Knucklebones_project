@@ -188,7 +188,7 @@ class Logic extends StateMachine[Event, State, View]:
                     case Some(max) if max > 0 =>
                         val roundsToWin = (max + 1)/2
   
-                        if (state.players.exists(player => player.roundsWon <= roundsToWin)) then
+                        if (state.players.exists(player => player.roundsWon >= roundsToWin)) then
                             // A player is victorious and we move on to GameOver
                             Seq(Action.Render(state.copy(
                                 phase = Phase.GameOver
