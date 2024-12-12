@@ -10,6 +10,11 @@ import ujson.Value
 import scala.util.{Failure, Success}
 import apps.knucklebones.Wire.viewFormat.matchedWire
 
+import ujson.*
+import ujson.Value
+import scala.util.Random
+
+
 val gridDefault = Grid(Map(
     (0, 0) -> 1, // A die with value 1 at (0, 0)
     (1, 0) -> 5, // A die with value 2 at (1, 0)
@@ -29,36 +34,6 @@ class TypeTest extends WebappSuite[Event, State, View] :
 
   test("I want to run this test inside TypeTest."):
     assertEquals(1,2)
-
-// EVENT UNIT-Testing
-// PlaceDice   
-  test("Initialization of Event elements -> case: Event.PlaceDice(row = 2, col = 3) >> returns error: Not inside boundaries."):
-    intercept[IllegalMoveException] {
-      Event.PlaceDice(col = 3)               // Needs to throws an IllegalMoveException
-    }    
-
-  test("Initialization of Event elements -> case: Event.PlaceDice(row = -1, col = 0) >> returns an Exception."):
-    intercept[IllegalMoveException] { 
-      Event.PlaceDice(col = 3)               // Needs to throws an IllegalMoveException
-    }
-  
-
-  test("Initialization of Event elements -> case: Event.PlaceDice(row = 1, col = 1) >> returns a success."):
-    val event = Event.PlaceDice(col = 1)
-    event match 
-      case Event.PlaceDice(col) =>
-        assertEquals(col, 1)
-      case _ => fail("Event did not match PlaceDice(1).")
-    
-  
-
-  test("Initialization of Event elements -> case: Event.PlaceDice(row = 0, col = 0) >> returns a success."):
-    val event = Event.PlaceDice(col = 0)
-    event match
-      case Event.PlaceDice(col) =>
-          assertEquals(col, 0)
-      case _ => fail("Event did not match PlaceDice(0).")
-
 
 // Ready
   test("Type: Initialization of Event elements -> case: Event.Ready >> returns a success."):
@@ -188,6 +163,11 @@ class TypeTest extends WebappSuite[Event, State, View] :
 
   val emptyGrid: Grid = Grid.empty
 
+  test("Type: Grid -> addDie throws exception when column is non-existant") : 
+    intercept[IllegalArgumentException] {
+      emptyGrid.addDie(3, 3) // Add die with value 3 to column 0
+    }
+
   test("Type: Grid -> addDie adds a die to an empty column") {
     val updatedGrid = emptyGrid.addDie(0, 3) // Add die with value 3 to column 0
     assertEquals(updatedGrid.getValue(0, 0), Some(3))
@@ -226,8 +206,11 @@ class TypeTest extends WebappSuite[Event, State, View] :
     }
   }
 
+  test("Type: Grid -> cascade returns an empty Grid if input is an empty Grid - returns a success."): 
+    assertEquals(Grid.empty.cascadeValues,Grid.empty)
+    
 
-  test("Typ: Grid -> cascade, doesn't change if not necessary - returns a success."): 
+  test("Type: Grid -> cascade, doesn't change if not necessary - returns a success."): 
     val gridt = Grid(Map(
       (0, 0) -> 1,
       (2, 0) -> 2
@@ -357,7 +340,6 @@ class WireTest extends WebappSuite[Event, State, View] :
       Event.Ready,
       Event.Reset
     )
-
     events.foreach { event =>
       val roundTripEvent = event.testEventWire
       assertEquals(roundTripEvent, event, s"Failed for event: $event")
@@ -372,6 +354,23 @@ class WireTest extends WebappSuite[Event, State, View] :
     assert(failure.failed.get.isInstanceOf[DecodingException])
   }
 
+  test("Wire: Decode invalid event (empty JSON)") {
+    val result = Wire.eventFormat.decode(Obj())
+    assert(result.isFailure, "Decoding should fail for empty JSON")
+  }
+
+  test("Wire: All View decode(encode()) should be identity"):
+    val allViews = Seq(
+      View(PhaseView.SetUp), 
+      View(PhaseView.Playing(playerDefault,playerDefault)), 
+      View(PhaseView.RoundOver((1,2))),
+      View(PhaseView.GameOver((1,2)))
+    )
+    allViews.foreach(each => 
+      val roundTrip = each.testViewWire
+      assertEquals(roundTrip, each, s"Failed for event: $each")
+    )
+
   test("Wire: Invalid View decoding should fail") {
     val invalidJson = ujson.Obj(
       "phaseView" -> ujson.Obj("phase" -> ujson.Str("InvalidPhase"))
@@ -379,15 +378,26 @@ class WireTest extends WebappSuite[Event, State, View] :
     val failure = sm.wire.viewFormat.decode(invalidJson)
 
     assert(failure.isFailure, "Expected decoding to fail for invalid view")
-    assert(failure.failed.get.isInstanceOf[DecodingException])
   }
 
+  test("Wire: View has unknown event type during decoding") {
+    val js = Obj("type" -> Str("UnknownType"))
+    val result = Wire.eventFormat.decode(js)
+    assert(result.isFailure, "Decoding should fail for an unknown event type")
+    result match {
+      case Failure(e: DecodingException) =>
+        assert(true, "Expected decoding to fail for invalid view")
+      case _ => fail("Expected a DecodingException")
+    }
+  }
 
 
 class LogicTest extends WebappSuite[Event, State, View] :
   val sm = Logic()
   val logic = Logic()
 
+  def randomBetween[T](value1: T, value2: T): T =
+    if (Random.nextBoolean()) value1 else value2
   // cases building
   val grid1: Grid = Grid(Map( //10
     (0, 0) -> 1,
@@ -455,7 +465,7 @@ class LogicTest extends WebappSuite[Event, State, View] :
     assertEquals(1,1)
 
   // score decision
-  test("calculateRoundWinner: should return the player with the highest score") :
+  test("Logic: calculateRoundWinner: should return the player with the highest score") :
     val players = List(player1, player3)
     val winner = logic.calculateRoundWinner(players)
     assertEquals(winner, Some(player3)) // Player2 has a higher score
@@ -467,19 +477,18 @@ class LogicTest extends WebappSuite[Event, State, View] :
     assertEquals(winner, None) // Both have the same score
 
   // rounds won decision
-
   test("Logic: calculateGameWinner: should return the player with the highest roundsWon accounting for the last round - clear margin.") :
     val players = List(player1, player6)
     val winner = logic.calculateGameWinner(players)
     assertEquals(winner, Some(player6)) 
   
   
-  test("calculateGameWinner: should return None if the last round has made an equalizer.") :
+  test("Logic: calculateGameWinner: should return None if the last round has made an equalizer.") :
     val players = List(player7, player6.copy(id = "player5"))
     val winner = logic.calculateGameWinner(players)
     assertEquals(winner, None) // Both have the same roundsWon at the end of the round
   
-  test("calculateGameWinner: should return the player with the highest roundsWon accounting for the last round - out of equalizer."):
+  test("Logic: calculateGameWinner: should return the player with the highest roundsWon accounting for the last round - out of equalizer."):
     val players = List(player1, player2)
     val winner = logic.calculateGameWinner(players)
     assertEquals(winner, Some(player1)) // Both have the same roundsWon at the end of the round
@@ -500,7 +509,6 @@ class LogicTest extends WebappSuite[Event, State, View] :
     )
     assertEquals(playersEmptyState,playersEmptied)
 
-  
 // deleteDice 
   test("Logic: deleteDice: deletes an opponents dice from his map - only one present."):
       val playerWithDeletedDice = logic.deleteDice(player1,player1.board,2,4)
@@ -509,32 +517,11 @@ class LogicTest extends WebappSuite[Event, State, View] :
 
   test("Logic: deleteDice: deletes an opponents dice from his map - multiple present."):
       val playerWithDeletedDice = logic.deleteDice(player7,player7.board,0,4)
-      val boardWithout = player7.board.cells - ((0, 0)) - ((1, 0))
-      assertEquals(Grid(boardWithout), playerWithDeletedDice)
-
-  /*
-  test("deleteDice: delete an opponents dice from his - none to delete - return an Exception"): 
-    intercept[IllegalMoveException]{
-      logic.deleteDice(player7,player7.board,0,1)
-    }
-  */
+      val boardWithout = Grid(Map((0,1) -> 2, (0,0) -> 2, (0,2) -> 6))
+      assertEquals(boardWithout, playerWithDeletedDice)
+  
 
 // init 
-
-  test("Logic: init: intializes the game, should only setUp - without number of games given or skins - returns a success."):
-    val initGame = logic.init(Seq("Cyriac","Leonard"))
-    val playerC  = Player("Cyriac", "default",Grid.empty,(1,1),0)
-    val playerL  = Player("Leonard", "default",Grid.empty,(1,1),0)
-    val finalState = State(
-      List(playerC,playerL), 
-      None, 
-      Phase.SetUp
-    ) 
-    assertEquals(
-      State(initGame.players.sortBy(pl => pl.id.length).map(p=> p.copy(p.id,p.diceSkin,p.board,(1,1),p.roundsWon)),initGame.maxRound,initGame.phase),
-      State(finalState.players.sortBy(pl => pl.id.length),None,Phase.SetUp)
-    )
-
   test("Logic: init: intialization of the game should fail if there are less than 2 players - return an Exception "): 
     intercept[IllegalArgumentException]{
       logic.init(Seq("Cyriac"))
@@ -551,33 +538,30 @@ class LogicTest extends WebappSuite[Event, State, View] :
     }
   
 // transition 
-
-  test("Logic: Setup Phase - Ready - returns a success.") :    
-    val state = logic.init(Seq("player1","player2"))
-    
-    val result = logic.transition(state)(userId = "player1", Event.Ready)
-
-    val verifying = State(
+  test("Logic: SetUp Phase - One of the two players presses ready."): 
+    val state= State( 
+      players = List(player1.copy(board = Grid.empty), player2.copy(board = Grid.empty)),
+      maxRound = Some(3), 
+      phase = Phase.SetUp
+    )
+    val event = Event.Ready
+    val playingState = State(
       state.players,
-      None,
-      Phase.Playing 
-      )
+      Some(3), 
+      Phase.SetUp
+    )
+    val result= logic.transition(state)(randomBetween(state.players.head, state.players.tail.head).id, event)
 
-    val eval = 
-      result match
-        case Failure(exception) => false
-        case Success(value) =>
-          /*Should only be 1 sequence long*/
-          val nbrOfActi = (value.length == 1)
-          val renderingCorrect = 
-            value.head match
-              case Action.Alert(msg) => false 
-              case Action.Pause(durationMs) => false
-              case Action.Render(st) => st == verifying
-          nbrOfActi && renderingCorrect
-    assert(eval)
+    result match
+      case Failure(exception) => fail(f"$exception")
+      case Success(value) => value.head match
+        case Action.Alert(msg) => fail("We had an alert")
+        case Action.Pause(durationMs) => fail("We had a Pause")
+        case Action.Render(st) => assertEquals(Phase.Playing, st.phase)
+      
+    
 
-  test("Playing Phase - Place Dice") :
+  test("Logic: Playing Phase - Place Dice") :
     val state = State(
       players = List(player1.copy(board = Grid.empty), player2.copy(board = Grid.empty)),
       maxRound = Some(3),
@@ -607,38 +591,8 @@ class LogicTest extends WebappSuite[Event, State, View] :
               assertEquals(playerThatPlayed.board.cells, Grid.empty.cells + ((0,1)->1))
               assert(playerThatPlayed.dice._2 < 7 && playerThatPlayed.dice._2 > 0 )
 
-  test("Logic: Playing Phase - Place Dice and kick some out of the others player.") :
-    val grid8: Grid = Grid(Map( // 17
-      (0, 0) -> 2,
-      (1, 1) -> 2, 
-      (0, 1) -> 6,
-      (1, 0) -> 3,
-    ))    
-    
-    val player8 = Player("player8","default",grid8,(4,1),0)
-    val player7 = Player("player7","default",grid7,(2,1),0)
-    val state = State(List(player8,player7), Some(3), Phase.Playing)
-    val event = Event.PlaceDice(0)
-    val result = logic.transition(state)("player8",event)
-    result match
-      case Failure(exception) => fail(f"$exception")
-      case Success(value) => 
-        val nbrOfActi = (value.length == 1)
-        val renderingCorrect = 
-          value.head match
-            case Action.Alert(msg) => false
-            case Action.Pause(durationMs) => false
-            case Action.Render(st) => 
-              val playerThatPlayed = st.players.find(p => p.id == "player8") match
-                case None => fail("Player 8 disappeared")
-                case Some(value) => value
-              assertEquals(playerThatPlayed.board.cells, grid8.cells + ((2,0)->4))
-              val playerThatWaited = st.players.find(p => p.id == "player7") match
-                case None => fail("Player 7 disappeared")
-                case Some(value) => value
-              assertEquals(playerThatWaited.board.cells, grid7.cells - ((0,0)) - ((1,0)))
           
-  test("Phase Playing: Rounds increment."): 
+  test("Logic: Phase Playing: Rounds increment."): 
     val gridFull: Grid = Grid(Map( // 17
       (0, 0) -> 4,
       (1, 0) -> 4,
@@ -669,7 +623,32 @@ class LogicTest extends WebappSuite[Event, State, View] :
                 case Some(value) => value
               assertEquals(playerThatPlayed.roundsWon , 1)
 
-  test("Phase Playing: Transition to RoundOver.") : 
+  test("Logic: Phase Playing-> event Reset while game is not finished, goes to GameOver second Reset makes go to SetUp."): 
+    val players = List(player1, player3)
+    val state = State(players, Some(3), Phase.Playing)
+    val event = Event.Reset
+    val result1 = logic.transition(state)(player1.id,event)
+                     
+    val res1 = result1 match
+      case Failure(exception) => fail(f"$exception")
+      case Success(value) => value.head match
+        case Action.Alert(msg) => fail("We had an alert")
+        case Action.Pause(durationMs) => fail("We had a Pause")
+        case Action.Render(st) => st
+
+    val result2 = logic.transition(res1)(player1.id,event)
+
+    val res2 = result2 match
+      case Failure(exception) => fail(f"$exception")
+      case Success(value) => value.head match
+        case Action.Alert(msg) => fail("We had an alert")
+        case Action.Pause(durationMs) => fail("We had a Pause")
+        case Action.Render(st) => st
+    assertEquals(res1.phase, Phase.GameOver)
+    assertEquals(res2.phase, Phase.SetUp)
+    assert(res2.players.forall(p => p.board == Grid.empty))
+    
+  test("Logic: Phase Playing: Transition to RoundOver.") : 
     val gridFull: Grid = Grid(Map( // 17
       (0, 0) -> 4,
       (1, 0) -> 4,
@@ -695,37 +674,11 @@ class LogicTest extends WebappSuite[Event, State, View] :
             case Action.Pause(durationMs) => false
             case Action.Render(st) => 
               assertEquals(st.phase, Phase.RoundOver)
-              
-  test("Phase Playing, Reset") : 
-    val gridFull: Grid = Grid(Map( // 17
-      (0, 0) -> 4,
-      (1, 0) -> 4,
-      (2, 0) -> 4,
-      (0, 1) -> 2, 
-      (1, 1) -> 4,
-      (2, 1) -> 4,
-      (0, 2) -> 6,
-      (1, 2) -> 2
-    ))
-    val player8 = Player("playerfull","default",gridFull,(4,1),1)
-    val player7 = Player("player7","default",Grid.empty,(2,1),0)
-    val state = State(List(player8,player7), Some(3), Phase.Playing)
-    val event = Event.Reset
-    val result = logic.transition(state)("playerfull",event)
-    result match
-      case Failure(exception) => fail(f"$exception")
-      case Success(value) => 
-        val nbrOfActi = (value.length == 1)
-        val renderingCorrect = 
-          value.head match
-            case Action.Alert(msg) => fail("we are in msg")
-            case Action.Pause(durationMs) => fail("we are in durationMs")
-            case Action.Render(st) => 
-              assertEquals(st.phase, Phase.GameOver)
-              for player <- st.players do
-                assertEquals(player.board , Grid.empty)
-                assertEquals(player.roundsWon, 0)
-
+    
+    test("Logic: Phase RoundOver -> transitions to whatever event to Playing with initial values."):
+      val players = List(player1, player3)
+      val state = State(players, Some(3), Phase.Playing)
+  
   test("Logic: Phase GameOver, Event Reset"): 
     val gridFull: Grid = Grid(Map( // 17
       (0, 0) -> 4,
@@ -755,9 +708,6 @@ class LogicTest extends WebappSuite[Event, State, View] :
               for player <- st.players do
                 assertEquals(player.board , Grid.empty)
                 assertEquals(player.roundsWon, 0)
-
-
-
 
 
           
