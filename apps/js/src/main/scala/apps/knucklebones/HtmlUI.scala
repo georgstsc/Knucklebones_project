@@ -45,9 +45,21 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
 
   /*main render function for playing view */
   def renderGameBoard(phaseView :PhaseView.Playing): Frag =
-    /*val diceSkinPlayerSrc: (String,String) = 
+    val diceSkinPlayerSrc: String = 
       phaseView.player.diceSkin match
-        case "" => */
+        case DiceSkins.Default => "/static/defaultDices.png"
+        case DiceSkins.Wood => "/static/woodDices.png"
+        case DiceSkins.Gold => "/static/goldDices.png"
+        case DiceSkins.Gem => "/static/magicDices.png"
+        case _ => "/static/defaultDices.png"
+
+    val diceSkinOpponentSrc: String = 
+      phaseView.opponent.diceSkin match
+        case DiceSkins.Default => "/static/defaultDices.png"
+        case DiceSkins.Wood => "/static/woodDices.png"
+        case DiceSkins.Gold => "/static/goldDices.png"
+        case DiceSkins.Gem => "/static/magicDices.png"
+        case _ => "/static/defaultDices.png"
         
       
     div(
@@ -86,11 +98,12 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
       render3x3GridButton(22.5,50,43),
 
       /* Render dynamic stuff */
-      renderDice       (5.65,54.75,13.8,phaseView.player.dice._1,"/static/magicDices.png"),   //current player dice
-      renderDice       (5.65,81.75, 13.8,phaseView.player.dice._2,"/static/magicDices.png"),  //incoming dice 
-      renderDice       (5.65,5.6,13.8,phaseView.opponent.dice._1,"/static/magicDices.png"),   //opponent dice 
-      render3x3GridDice(23.5,54.5,"/static/magicDices.png", phaseView.player.board),          //current player board 
-      render3x3GridDice(23.5,5,"/static/magicDices.png", phaseView.opponent.board)           //opponent player board 
+      renderDice       (5.65,54.75,13.8,phaseView.player.dice._1,diceSkinPlayerSrc),      //current player dice
+      renderDice       (5.65,81.75, 13.8,phaseView.player.dice._2,diceSkinPlayerSrc),     //incoming dice 
+      renderDice       (5.65,5.6,13.8,phaseView.opponent.dice._1,diceSkinOpponentSrc ),   //opponent dice 
+      render3x3GridDice(23.5,54.5,diceSkinPlayerSrc, phaseView.player.board),             //current player board 
+      render3x3GridDice(23.5,5,diceSkinOpponentSrc, phaseView.opponent.board),            //opponent player board 
+      renderRounds(74,74,phaseView.player.roundsWon,phaseView.opponent.roundsWon)         //rounds
 
   )
 
@@ -201,5 +214,49 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
           if gridValues.cells.contains((y,x))
         } yield renderDice(x * spaceCste, y * spaceCste, 32, gridValues.cells((y,x)), diceSrc)
       )
+
+  def renderRounds(
+    xPos: Double, 
+    yPos: Double, 
+    playerRounds: Int, 
+    opponentRounds: Int
+    ): Frag = 
+    div(
+      style := s"""
+          position: absolute;
+          top: ${yPos}%;
+          left: ${xPos}%;
+          width: 15%;
+          height: 5%;
+          z-index: 2;
+          """,
+          frag(
+            for{
+              p <- 0 until playerRounds
+            } yield img (
+              src := "/static/beigeToken.png",
+              style := s"""
+                position: absolute;
+                height: 100%;
+                width: auto;
+                left: ${p*33}%;
+              """
+            ),
+
+            for{
+              o <- 0 until opponentRounds
+            } yield img (
+              src := "/static/brownToken.png",
+              style := s"""
+                position: absolute;
+                height: 100%;
+                width: auto;
+                left: ${(playerRounds*33) + (o*33)}%;
+              """
+            )
+          )
+    )
+
+    
 
   
