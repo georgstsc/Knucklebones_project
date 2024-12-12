@@ -114,7 +114,7 @@ case class Grid(cells: Map[(Int, Int), Int]) {
     val HEIGHT = 3  // Height of the board (max rows)
 
     /** Checks if the row and column are within bounds */
-    private def checkBounds(row: Int, col: Int): Unit = {
+    private def checkBounds(row: Int, col: Int): Boolean = {
         if (row < 0 || row >= WIDTH) {
             throw new IllegalArgumentException(s"Invalid row: $row")
         }
@@ -122,11 +122,12 @@ case class Grid(cells: Map[(Int, Int), Int]) {
         if (col < 0 || col >= WIDTH) {
             throw new IllegalArgumentException(s"Invalid column: $col")
         }
+        true 
     }
 
     /** Adds or replaces a dice value at the specified position. */
     def addDie(col: Int, die: Dice): Grid = {
-        checkBounds(0, col)
+        require(checkBounds(0, col))
         
         // Find first (closest to 0) available (empty) row in the given column
         val firstAvailableRow = (0 until HEIGHT).find(row => !cells.contains((row, col)))
