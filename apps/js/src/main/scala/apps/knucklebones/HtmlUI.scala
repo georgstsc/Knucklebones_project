@@ -28,20 +28,43 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
       view.phaseView match 
         case PhaseView.SetUp => renderSetup()
         case v: PhaseView.Playing => renderGameBoard(v)
-        case _ => renderDefault()
+        case v: PhaseView.RoundOver => renderRoundOver(v)
+        case v: PhaseView.GameOver => renderGameOver(v)
+        case null => renderDefault()
     )
 
   def renderSetup(): Frag = 
-    frag(
-      h2("SETUP"),
+    div(
+      style := """
+        position: relative;
+        width: 615px;
+        height: 615px;
+      """,
+      img(
+        src := "/static/rdy.jpg",
+        style := """
+        position: absolute;
+        z-index:0;
+        width: 50%;
+        length: auto;
+        """
+      ),
       button(
-        "rdy",
-        onclick := (() => sendEvent(Event.Ready))
+        label,
+          style := """
+            position: absolute;
+            background-color: transparent; /* Transparent background */
+            border: none; /* Remove border */
+            width: 100%;
+            length: 100%;
+            z-index: 3;
+          """,
+          onclick := { () => sendEvent(Event.Ready) }
+        )
       )
-    )
 
   def renderDefault(): Frag = 
-    h1("DEFAULT")
+    h1("DEFAULT: something went wrong...")
 
   /*main render function for playing view */
   def renderGameBoard(phaseView :PhaseView.Playing): Frag =
@@ -107,7 +130,6 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
       renderScore(84,12,phaseView.opponent.score,"black"), //opponent score
       renderScore(84,61,phaseView.player.score,"yellow") //player score
   )
-
 
   def renderStatic(source: String): Frag =
     img(
@@ -318,6 +340,77 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
       
     )
 
-    
+  def renderRoundOver(ROView: PhaseView.RoundOver): Frag =
+    val ROsrc: String =
+      if ROView.scores._1 == ROView.scores._2 then 
+        "/static/Tie.jpg"
+      else if ROView.scores._1 > ROView.scores._2 then 
+        "/static/player1Won.jpg"
+      else
+        "/static/player2Won.jpg"
 
-  
+    div(
+      style := """
+        position: relative;
+        width: 615px;
+        height: 615px;
+      """,
+      img(
+        src := ROsrc,
+        style := """
+        position: absolute;
+        z-index:0;
+        width: 100%;
+        length: auto;
+        """
+      ),
+      button(
+    label,
+      style := """
+        position: absolute;
+        background-color: transparent; /* Transparent background */
+        border: none; /* Remove border */
+        width: 100%;
+        height: 100%;
+        z-index: 3;
+      """,
+      onclick := { () => sendEvent(Event.Ready) }
+        )
+      )
+
+
+  def renderGameOver(GOView: PhaseView.GameOver): Frag = 
+    val GOsrc: String =
+      if GOView.roundScores._1 >= GOView.roundScores._2 then 
+        "/static/gameOverP1.jpg"
+      else
+        "/static/gameOverP2.jpg"
+
+    div(
+      style := """
+        position: relative;
+        width: 615px;
+        height: 615px;
+      """,
+      img(
+        src := GOsrc,
+        style := """
+        position: absolute;
+        z-index:0;
+        width: 100%;
+        length: auto;
+        """
+      ),
+      button(
+        label,
+          style := """
+            position: absolute;
+            background-color:transparent; 
+            border: none; 
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+          """,
+          onclick := { () => sendEvent(Event.Reset) }
+        )
+      )
