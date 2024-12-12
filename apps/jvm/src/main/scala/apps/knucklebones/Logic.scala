@@ -198,7 +198,9 @@ class Logic extends StateMachine[Event, State, View]:
                             event match {
                                 case _ =>
                                     // No winner can be declared, players play another round
-                                    Seq(Action.Render(stateWithNewBoards(state)))
+                                    Seq(Action.Render(stateWithNewBoards(state.copy(
+                                        phase = Phase.Playing
+                                    ))))
                             }
                     case _ => {
                         // Freeplay mode: reset boards and continue playing
