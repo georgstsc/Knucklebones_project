@@ -103,8 +103,9 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
       renderDice       (5.65,5.6,13.8,phaseView.opponent.dice._1,diceSkinOpponentSrc ),   //opponent dice 
       render3x3GridDice(23.5,54.5,diceSkinPlayerSrc, phaseView.player.board),             //current player board 
       render3x3GridDice(23.5,5,diceSkinOpponentSrc, phaseView.opponent.board),            //opponent player board 
-      renderRounds(74,74,phaseView.player.roundsWon,phaseView.opponent.roundsWon)         //rounds
-
+      renderRounds(74,74,phaseView.player.roundsWon,phaseView.opponent.roundsWon),         //rounds
+      renderScore(84,12,phaseView.opponent.score,"black"), //opponent score
+      renderScore(84,61,phaseView.player.score,"yellow") //player score
   )
 
 
@@ -166,7 +167,7 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
     diceSrc: String
     ): Frag =
       require(diceValue >= 0 && diceValue <= 6) 
-      // val size: Double = 13.8; => cste ok si dé sur le fond
+      // val size: Double = 13.8; => cste correcte si dé sur le fond
       div(
         style := s"""
           position: absolute;
@@ -255,6 +256,66 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
               """
             )
           )
+    )
+
+  def renderDigit(xPos:Double, digit: Int, color: String): Frag =
+    val offset: Int =
+      if digit == 0 then 9
+      else digit-1
+
+    val colorOffset: Int = 
+      color match
+        case "black" => 0
+        case "yellow" => 1
+        case _ => 0
+      
+
+    div(
+      style :=s"""
+      position: absolute;
+      left:${xPos}%;
+      top:0%;
+      height: 24px; 
+      width: 18.24px; 
+      overflow: hidden;
+      z-index: 2;
+      """,
+      img(
+        src := "/static/digits.png",
+        style := s"""
+        position: absolute;
+        height: 200%;
+        width: auto;
+        top:${-colorOffset*100}%;
+        left:${-offset*100}%;
+        """
+      )
+    )
+
+  def renderScore(xPos: Double, yPos: Double, score: Int, color: String): Frag = 
+    val hundreds: Int = 
+      score / 100
+    val tens: Int = 
+      (score / 10) % 10
+    val units: Int = 
+      score % 10
+
+    div(
+      style :=s"""
+      position: absolute;
+      top: ${yPos}%;
+      left: ${xPos}%;
+      height: 4%; 
+      width: 9%; 
+      z-index: 2;
+      """,
+      
+
+      renderDigit(0,hundreds,color), //Hundreds
+      renderDigit(33,tens,color), //Tens
+      renderDigit(66,units,color)  //Unitaiy
+
+      
     )
 
     
