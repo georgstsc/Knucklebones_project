@@ -158,19 +158,20 @@ case class Grid(cells: Map[(Int, Int), Int]) {
     def isFull: Boolean = cells.size == 9
 
     def cascadeValues: Grid = 
-      val nonZeroCells = cells.filter(_._2 != 0).groupBy { case ((row, col), _) => col }
-      val maxRow = cells.keys.map(_._1).max 
-      val cascadedCells = nonZeroCells.flatMap { case (col, cellMap) =>
-        val sortedCells = cellMap.toList.sortBy { case ((row, _), _) => row }
-        val cascadedValues = sortedCells.map(_._2)
-        val allRows = 0 to maxRow
-        allRows.zip(cascadedValues.padTo(allRows.size, 0)).map {
-          case (row, value) => ((row, col), value)
-        }
-      }.toMap.filter(_._2 != 0 )
-      Grid(cascadedCells)
-    
-    
+      if cells.nonEmpty then 
+        val nonZeroCells = cells.groupBy { case ((row, col), _) => col }
+        val maxRow = cells.keys.map(_._1).max 
+        val cascadedCells = nonZeroCells.flatMap { case (col, cellMap) =>
+          val sortedCells = cellMap.toList.sortBy { case ((row, _), _) => row }
+          val cascadedValues = sortedCells.map(_._2)
+          val allRows = 0 to maxRow
+          allRows.zip(cascadedValues.padTo(allRows.size, 0)).map {
+            case (row, value) => ((row, col), value)
+          }
+        }.toMap.filter(_._2 != 0 )
+        Grid(cascadedCells)
+      else 
+        Grid.empty
 } 
 
 object Grid {

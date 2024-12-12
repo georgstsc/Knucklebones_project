@@ -76,5 +76,8 @@ Grid Map build as follows :
     (2,1)-> 5,
     (2,2)-> 6 
   ))
-val see = grid8 
-val newGrid = grid8.cascadeValues
+
+  val grid0 : Grid=Grid(Map(
+  ))
+val see = grid0 
+val newGrid = grid0.cascadeValues
