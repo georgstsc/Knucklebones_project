@@ -187,21 +187,21 @@ class Logic extends StateMachine[Event, State, View]:
             case Phase.RoundOver => {
                 state.maxRound match {
                     case Some(max) if max > 0 =>
-                        val roundsToWin = (max + 1)/2
-  
-                        if (state.players.exists(player => player.roundsWon >= roundsToWin)) then
-                            // A player is victorious and we move on to GameOver
-                            Seq(Action.Render(state.copy(
-                                phase = Phase.GameOver
-                            ))) 
-                        else
-                            event match {
-                                case _ =>
+                        event match {
+                            case _ =>
+                                val roundsToWin = (max + 1)/2
+
+                                if (state.players.exists(player => player.roundsWon >= roundsToWin)) then
+                                    // A player is victorious and we move on to GameOver
+                                    Seq(Action.Render(state.copy(
+                                        phase = Phase.GameOver
+                                    ))) 
+                                else
                                     // No winner can be declared, players play another round
                                     Seq(Action.Render(stateWithNewBoards(state.copy(
                                         phase = Phase.Playing
                                     ))))
-                            }
+                        }
                     case _ => {
                         // Freeplay mode: reset boards and continue playing
                         Seq(Action.Render(stateWithNewBoards(state)))
