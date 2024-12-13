@@ -130,11 +130,23 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
       renderDice       (5.65,81.75, 13.8,phaseView.player.dice._2,diceSkinPlayerSrc),     //incoming dice 
       renderDice       (5.65,5.6,13.8,phaseView.opponent.dice._1,diceSkinOpponentSrc ),   //opponent dice 
       render3x3GridDice(23.5,54.5,diceSkinPlayerSrc, phaseView.player.board),             //current player board 
-      render3x3GridDice(23.5,5,diceSkinOpponentSrc, phaseView.opponent.board),            //opponent player board 
-      renderRounds(74,74,phaseView.player.roundsWon,phaseView.opponent.roundsWon),         //rounds
-      renderScore(84,12,phaseView.opponent.score,"black"), //opponent score
-      renderScore(84,61,phaseView.player.score,"yellow") //player score
-  )
+      render3x3GridDice(23.5,5,diceSkinOpponentSrc, phaseView.opponent.board),           //opponent player board
+
+      /*Render dynamic stuff that depends on player's pov*/
+      if(isPlayerOne) then
+        frag(
+          renderScore(84,12,phaseView.opponent.score,"yellow"),                   //opponent score
+          renderScore(84,61,phaseView.player.score,"black"),                      //player score
+          renderRounds(phaseView.player.roundsWon, phaseView.opponent.roundsWon)  //rounds
+        )
+      else
+        frag(
+          renderScore(84,12,phaseView.opponent.score,"black"),                    //opponent score
+          renderScore(84,61,phaseView.player.score,"yellow"),                     //player score
+          renderRounds(phaseView.opponent.roundsWon, phaseView.player.roundsWon)  //rounds
+        )
+    )
+  
 
   def renderStatic(source: String): Frag =
     img(
@@ -258,6 +270,23 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
       )
 
   def renderRounds(
+    player1Rounds: Int,
+    player2Rounds: Int
+    ): Frag =
+      (player1Rounds,player2Rounds) match 
+        case (0,0) =>
+          renderStatic("/static/app199/roundEmpty.png") 
+        case (1,0) =>
+          renderStatic("/static/app199/roundBrown.png")
+        case (0,1) => 
+          renderStatic("/static/app199/roundBeige.png")
+        case _ => 
+          renderStatic("/static/app199/roundEmpty.png") 
+      
+
+
+
+  def renderRoundsOg(
     xPos: Double, 
     yPos: Double, 
     playerRounds: Int, 
@@ -363,10 +392,15 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
     val ROsrc: String =
       if ROView.scores._1 == ROView.scores._2 then 
         "/static/app199/Tie.jpg"
-      else if ROView.scores._1 > ROView.scores._2 then 
+
+      else if ROView.scores._1 > ROView.scores._2 then{
         "/static/app199/player1Won.jpg"
-      else
+      }
+      else{
         "/static/app199/player2Won.jpg"
+      }
+
+      
 
     div(
       style := """
