@@ -41,12 +41,12 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
         height: 615px;
       """,
       img(
-        src := "/static/rdy.jpg",
+        src := "/static/app199/setup.jpg",
         style := """
         position: absolute;
         z-index:0;
-        width: 50%;
-        length: auto;
+        width: 100%;
+        height: auto;
         """
       ),
       button(
@@ -56,7 +56,7 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
             background-color: transparent; /* Transparent background */
             border: none; /* Remove border */
             width: 100%;
-            length: 100%;
+            height: 100%;
             z-index: 3;
           """,
           onclick := { () => sendEvent(Event.Ready) }
@@ -70,21 +70,23 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
   def renderGameBoard(phaseView :PhaseView.Playing): Frag =
     val diceSkinPlayerSrc: String = 
       phaseView.player.diceSkin match
-        case DiceSkins.Default => "/static/defaultDices.png"
-        case DiceSkins.Wood => "/static/woodDices.png"
-        case DiceSkins.Gold => "/static/goldDices.png"
-        case DiceSkins.Gem => "/static/magicDices.png"
-        case _ => "/static/defaultDices.png"
+        case DiceSkins.Default => "/static/app199/defaultDices.png"
+        case DiceSkins.Wood => "/static/app199/woodDices.png"
+        case DiceSkins.Gold => "/static/app199/goldDices.png"
+        case DiceSkins.Gem => "/static/app199/magicDices.png"
+        case _ => "/static/app199/defaultDices.png"
 
     val diceSkinOpponentSrc: String = 
       phaseView.opponent.diceSkin match
-        case DiceSkins.Default => "/static/defaultDices.png"
-        case DiceSkins.Wood => "/static/woodDices.png"
-        case DiceSkins.Gold => "/static/goldDices.png"
-        case DiceSkins.Gem => "/static/magicDices.png"
-        case _ => "/static/defaultDices.png"
+        case DiceSkins.Default => "/static/app199/defaultDices.png"
+        case DiceSkins.Wood => "/static/app199/woodDices.png"
+        case DiceSkins.Gold => "/static/app199/goldDices.png"
+        case DiceSkins.Gem => "/static/app199/magicDices.png"
+        case _ => "/static/app199/defaultDices.png"
+
+    val isPlayerOne: Boolean = (phaseView.player.id.compareTo(phaseView.opponent.id) < 0) 
+
         
-      
     div(
       style := """
         position: relative;
@@ -93,7 +95,7 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
       """,
       /* Render back ground */
       img(
-        src := "/static/backGround.jpg",
+        src := "/static/app199/backGround.jpg",
         style := """
           position: absolute;
           top: 0;
@@ -106,15 +108,18 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
         """
         ),
       /* Render static stuff */
-      renderStatic("/static/resetButton-modified.png"),
-      renderStatic("/static/yourBoard-modified.png"),
-      renderStatic("/static/myBoard-modified.png"),
-      renderStatic("/static/diceArrow-modified.png"),
-      renderStatic("/static/opponentDice-modified.png"),
-      renderStatic("/static/playerOneScore-modified.png"),
-      renderStatic("/static/playerTwoScore-modified.png"),
-      renderStatic("/static/rounds-modified.png"),
-      renderStatic("/static/playerOneScore-modified.png"),
+      renderStatic("/static/app199/yourBoard-modified.png"),
+      renderStatic("/static/app199/myBoard-modified.png"), 
+      renderStatic("/static/app199/playerOneScore-modified.png"),
+      renderStatic("/static/app199/playerTwoScore-modified.png"),
+      renderStatic("/static/app199/resetButton-modified.png"),
+      renderStatic("/static/app199/diceArrow-modified.png"),
+      renderStatic("/static/app199/opponentDice-modified.png"),
+      renderStatic("/static/app199/rounds-modified.png"),
+      renderStatic("/static/app199/playerOneScore-modified.png"),
+      renderOpponentPov(isPlayerOne),
+
+  
 
       /* Render buttons */
       renderSingleButton(72,85,19.5,7)(() => sendEvent(Event.Reset)),
@@ -145,6 +150,20 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
           object-fit: contain; /* L'image est entièrement visible sans déformation */
         """
         )
+
+  def renderOpponentPov(isplayerone: Boolean): Frag = 
+    if !isplayerone then
+      div(
+        style := s"""
+        postion : absolute;
+        z-index: 1;
+        background: red;
+        """,
+        renderStatic("/static/app199/opponentGameBoard.jpg")
+      )
+    else 
+      div()
+
 
   def renderSingleButton(x: Double, y: Double, width: Double, height: Double)(action: () => Unit): Frag = 
     button(
@@ -257,7 +276,7 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
             for{
               p <- 0 until playerRounds
             } yield img (
-              src := "/static/beigeToken.png",
+              src := "/static/app199/beigeToken.png",
               style := s"""
                 position: absolute;
                 height: 100%;
@@ -269,7 +288,7 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
             for{
               o <- 0 until opponentRounds
             } yield img (
-              src := "/static/brownToken.png",
+              src := "/static/app199/brownToken.png",
               style := s"""
                 position: absolute;
                 height: 100%;
@@ -303,7 +322,7 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
       z-index: 2;
       """,
       img(
-        src := "/static/digits.png",
+        src := "/static/app199/digits.png",
         style := s"""
         position: absolute;
         height: 200%;
@@ -343,11 +362,11 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
   def renderRoundOver(ROView: PhaseView.RoundOver): Frag =
     val ROsrc: String =
       if ROView.scores._1 == ROView.scores._2 then 
-        "/static/Tie.jpg"
+        "/static/app199/Tie.jpg"
       else if ROView.scores._1 > ROView.scores._2 then 
-        "/static/player1Won.jpg"
+        "/static/app199/player1Won.jpg"
       else
-        "/static/player2Won.jpg"
+        "/static/app199/player2Won.jpg"
 
     div(
       style := """
@@ -361,7 +380,8 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
         position: absolute;
         z-index:0;
         width: 100%;
-        length: auto;
+        height
+        : auto;
         """
       ),
       button(
@@ -382,9 +402,9 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
   def renderGameOver(GOView: PhaseView.GameOver): Frag = 
     val GOsrc: String =
       if GOView.roundScores._1 >= GOView.roundScores._2 then 
-        "/static/gameOverP1.jpg"
+        "/static/app199/gameOverP1.jpg"
       else
-        "/static/gameOverP2.jpg"
+        "/static/app199/gameOverP2.jpg"
 
     div(
       style := """
@@ -398,7 +418,7 @@ class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: T
         position: absolute;
         z-index:0;
         width: 100%;
-        length: auto;
+        height: auto;
         """
       ),
       button(
