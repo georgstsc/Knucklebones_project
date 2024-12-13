@@ -23,7 +23,7 @@ The game provided is Knucklebones, a 2-player, 1-vs-1 game. The objective is to 
 After starting the app, enter your name and your partner's name. Share the link with your opponent, and whoever clicks "Ready" first starts the game.
 
 #### Objective     
-Fill your 3x3 grid with dice to score more points than your opponent.
+Fill your 3x3 grid with dice to score more points than your opponent. The first player to win 2 rounds wins.
 
 #### Scoring Rules      
 When the grid is filled, scores are calculated by summing the values in each column.
