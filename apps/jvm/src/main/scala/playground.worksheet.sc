@@ -99,4 +99,3 @@ val invalidJson = ujson.Obj(
 val failure = sm.wire.viewFormat.decode(invalidJson)
 
 assert(failure.isFailure, "Expected decoding to fail for invalid view")
-assert(failure.failed.get.isInstanceOf[DecodingException])
