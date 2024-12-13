@@ -65,15 +65,16 @@ class Logic extends StateMachine[Event, State, View]:
     // Initialise the game state
     override def init(clients: Seq[UserId]): State =
         // Check exaclty 2 players are playing the game
-        if (clients.size != 2) then
-            throw new IllegalArgumentException("Knucklebones requires exactly two players to play.")
+        require(players.length == 2, "Knucklebones is a two player game.")
+        // The players cannot have the same userId
+        require(players.distinct.length == 2, "Player must have different IDs.")
     
         // Randomly shuffle dice skins to assign to players
         val skins: Set[String] = DiceSkins.allSkins
         val shuffledSkins: Seq[String] = Random.shuffle(skins.toSeq) 
 
         // Randomly select first player (current player of round 0)
-        val shuffledPlayers = Random.shuffle(clients)
+        val shuffledPlayers = client.sorted
         val player1 = Player(
             id        = shuffledPlayers.head,                         // Player is the frist player 
             diceSkin  = shuffledSkins.head,                           // Player 1 is assigned a random skin
