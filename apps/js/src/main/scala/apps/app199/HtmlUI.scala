@@ -19,7 +19,7 @@ object HtmlUI extends WSClientApp:
 class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: Target)
     extends StateMachineClientAppInstance[Event, View](userId, sendMessage, target):
 
-  override val wire = app199.Wire
+  override val wire = apps.app199.Wire
 
   override def render(userId: UserId,view: View): Frag =
     frag(
