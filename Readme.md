@@ -35,5 +35,5 @@ Dice are chosen randomly.
 You can see your opponent's next dice, your current dice, and your upcoming dice. However, your upcoming dice is hidden from your opponent.
 
 #### Reset   
-A reset button is available to restart the game.
+A reset button is available to restart the game. It brings to the Game Over screen and allows to play a new game using 'play again'
 

@@ -32,8 +32,6 @@ val playerDefault = Player("1","wood",gridDefault,(2,2),2)
 class TypeTest extends WebappSuite[Event, State, View] :
   val sm = Logic()
 
-  test("I want to run this test inside TypeTest.")
-
 // Ready
   test("Type: Initialization of Event elements -> case: Event.Ready >> returns a success."):
     val ready = Event.Ready
@@ -326,8 +324,6 @@ class TypeTest extends WebappSuite[Event, State, View] :
 
   
 class WireTest extends WebappSuite[Event, State, View] :
-
-  test("Wire: I want to run this test inside WireTest.")
 
   // Dummy StateMachine for testing (replace with actual implementation if needed)
   override val sm  = new Logic() 
