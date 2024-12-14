@@ -455,8 +455,6 @@ class LogicTest extends WebappSuite[Event, State, View] :
   val player6 = Player("player4", "default", grid6, (5, 6), roundsWon = 4) // score 17
   val player7 = Player("player4", "default", grid7, (5, 6), roundsWon = 4) // score 17
 
-  test(" I am within LogicTest and I wish to test it."):
-    assertEquals(1,1)
 
   // score decision
   test("Logic: calculateRoundWinner: should return the player with the highest score") :
