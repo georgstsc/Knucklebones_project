@@ -1,5 +1,4 @@
-package apps
-package knucklebones
+package apps.app199
 
 import PhaseView.* 
 import cs214.webapp.*
@@ -9,9 +8,9 @@ import scalatags.JsDom.all.*
 
 import scala.scalajs.js.annotation.{JSExportAll, JSExportTopLevel}
 
-@JSExportTopLevel("knucklebones_html")
+@JSExportTopLevel("app199")
 object HtmlUI extends WSClientApp:
-  def appId: String = "knucklebones"
+  def appId: String = "app199"
   def uiId: String = "html"
 
   def init(userId: UserId, sendMessage: ujson.Value => Unit, target: Target): ClientAppInstance =
@@ -20,11 +19,11 @@ object HtmlUI extends WSClientApp:
 class HtmlUIInstance(userId: UserId, sendMessage: ujson.Value => Unit, target: Target)
     extends StateMachineClientAppInstance[Event, View](userId, sendMessage, target):
 
-  override val wire = knucklebones.Wire
+  override val wire = app199.Wire
 
   override def render(userId: UserId,view: View): Frag =
     frag(
-      h2(b("Knucklebones ")),
+      h2(b("app199")),
       view.phaseView match 
         case PhaseView.SetUp => renderSetup()
         case v: PhaseView.Playing => renderGameBoard(v)

@@ -1,5 +1,4 @@
-package apps
-package knucklebones
+package apps.app199
 
 import cs214.webapp.* 
 import cs214.webapp.server.{StateMachine}
@@ -53,7 +52,7 @@ class Logic extends StateMachine[Event, State, View]:
     }
 
     override val appInfo: AppInfo = AppInfo(
-        id = "knucklebones",
+        id = "app199",
         name = "Knucklebones",
         description = "Test your wits at a game of luck and strategy revoliving around dice.",
         year = 2024
